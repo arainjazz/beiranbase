@@ -104,7 +104,8 @@ summary {
   color: white;
   background: #426a50;
 }
-.wrap {
+.wrap,
+.lov-saved-section {
   width: min(1376px, 100% - var(--edge) * 2);
   margin-inline: auto;
 }
@@ -665,14 +666,216 @@ td a {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.lov-saved-section :is(h1, h2, h3, h4, p, li) {
-  margin-block: 1em;
+/* Editor posts share the journal's margins, paper and type scale. */
+.lov-saved-section {
+  padding-block: min(var(--space), 80px);
+  color: var(--body);
+  font-size: clamp(16px, 1.2vw, 19px);
+  overflow-wrap: anywhere;
 }
-.lov-saved-section a {
+.lov-saved-section:empty {
+  display: none;
+}
+main > :not(.tint, .deep) + .lov-saved-section {
+  border-top: 1px solid var(--line);
+}
+.lov-saved-section + .wrap:not(.onward) {
+  border-top: 1px solid var(--line);
+}
+.lov-saved-section > :not([data-lov-admin]) {
+  max-width: 775px;
+  margin-inline: auto;
+}
+.lov-saved-section:has(> [data-journal="photos"]) > :not([data-lov-admin]) {
+  margin-inline-start: 0;
+}
+.lov-saved-section :where(p, ul, ol, blockquote, pre, hr, h5, h6) {
+  margin-block: 0;
+}
+.lov-saved-section > * + :where(:not([data-lov-admin])),
+.lov-saved-section :is([data-journal="split"], [data-journal="text"]) > * + * {
+  margin-top: 1em;
+}
+.lov-saved-section :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--ink);
+  text-wrap: balance;
+}
+.lov-saved-section :is(h1, h2) {
+  font-size: clamp(28px, 2.85vw, 48px);
+}
+.lov-saved-section [data-style-type="textColor"][data-value="rgb(0, 0, 0)"] {
+  /* Match the body ink when pasted text carries a default black foreground. */
+  color: inherit !important;
+}
+.lov-saved-section > * + :is(h1, h2, h3, h4) {
+  margin-top: 1.6em;
+}
+.lov-saved-section :is(ul, ol) {
+  padding-left: 1.5em;
+}
+.lov-saved-section li + li {
+  margin-top: 0.35em;
+}
+.lov-saved-section blockquote {
+  margin-inline: 0;
+  padding-inline-start: 1.2em;
+  border-inline-start: 2px solid var(--gold);
+  color: var(--ink);
+  font: 600 1.1em/1.85 var(--serif);
+}
+.lov-saved-section a:not([data-photo]) {
+  color: #366549;
   text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.lov-saved-section img {
-  margin: auto;
+.lov-saved-section :is(pre, table) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.lov-saved-section pre {
+  background: var(--reed);
+  padding: 1em;
+  font-size: 0.9em;
+}
+.lov-saved-section :is(th, td) {
+  min-width: 7em;
+  padding-right: 1em;
+  width: auto;
+}
+.lov-saved-section :is(video, audio, iframe) {
+  max-width: 100%;
+}
+.lov-saved-section :is(img, video) {
+  margin-inline: auto;
+  max-height: min(130vw, 780px);
+  object-fit: contain;
+}
+.lov-saved-section > :is(figure, [data-journal="zoom"]) {
+  width: fit-content;
+  max-width: min(100%, 960px);
+}
+.lov-saved-section > :is([data-journal="split"], [data-journal="photos"], [data-journal="essay"]) {
+  max-width: none;
+}
+.lov-saved-section [data-journal="essay"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "intro" "art" "body";
+  align-items: center;
+  gap: 28px;
+}
+.lov-saved-section [data-journal="intro"] {
+  grid-area: intro;
+}
+.lov-saved-section [data-journal="intro"] :is(h1, h2) {
+  font-size: clamp(38px, 4vw, 68px);
+  margin-bottom: 0.4em;
+}
+.lov-saved-section [data-journal="intro"] > p:first-child {
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  color: #4b694c;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.lov-saved-section [data-journal="intro"] > p:first-child::before {
+  content: "";
+  width: 32px;
+  height: 2px;
+  background: var(--gold);
+}
+.lov-saved-section [data-journal="essay"] > [data-journal="zoom"] {
+  grid-area: art;
+}
+.lov-saved-section [data-journal="essay"] img {
+  width: 100%;
+  max-height: min(92vw, 510px);
+}
+.lov-saved-section [data-journal="essay"] > [data-journal="text"] {
+  grid-area: body;
+  max-width: 775px;
+  margin-inline: auto;
+  font-size: clamp(16px, 1.3vw, 20px);
+  line-height: 2;
+  text-align: justify;
+}
+.lov-saved-section [data-journal="photos"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(12px, 1.6vw, 26px);
+  align-items: start;
+  margin-top: 1.75em;
+}
+.lov-saved-section [data-journal="photos"]:first-child {
+  margin-top: 0;
+}
+.lov-saved-section [data-journal="photos"] > * {
+  flex: 1 1 max(28%, 220px);
+  min-width: 0;
+}
+.lov-saved-section [data-journal="photos"] img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+/* Balance the last two rows instead of stretching a lone fourth photo. */
+@media (min-width: 801px) {
+  .lov-saved-section
+    [data-journal="photos"]:has(> :last-child:nth-child(3n + 1))
+    > :nth-last-child(-n + 4) {
+    flex-basis: 44%;
+  }
+}
+@media (min-width: 540px) and (max-width: 800px) {
+  .lov-saved-section [data-journal="photos"] > * {
+    flex-basis: 44%;
+  }
+  .lov-saved-section [data-journal="photos"] > :first-child:nth-last-child(odd) {
+    flex-basis: 100%;
+  }
+}
+@media (min-width: 801px) {
+  .lov-saved-section [data-journal="essay"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-areas: "intro art" "body body";
+    gap: clamp(46px, 5vw, 88px) 6vw;
+  }
+  .lov-saved-section [data-journal="intro"] > p:last-child {
+    font-size: clamp(17px, 1.34vw, 22px);
+  }
+  .lov-saved-section [data-journal="split"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: clamp(36px, 6vw, 98px);
+  }
+  .lov-saved-section [data-journal="split"] > :is(h1, h2, h3, h4) {
+    grid-row: 2;
+    margin-top: 0;
+  }
+  .lov-saved-section [data-journal="split"] > [data-journal="text"] {
+    grid-row: 3;
+    margin-top: 0;
+  }
+  .lov-saved-section [data-journal="split"]:has(> :is(h1, h2, h3, h4)) > [data-journal="text"] {
+    margin-top: 1.2em;
+  }
+  .lov-saved-section [data-journal="split"] > :is(figure, [data-journal="zoom"]) {
+    grid-area: 1 / 2 / -1;
+    align-self: center;
+    margin-top: 0;
+  }
+  .lov-saved-section [data-journal="split"] > :is(figure, [data-journal="zoom"]):first-child {
+    grid-column: 1;
+  }
+  .lov-saved-section [data-journal="split"] img {
+    width: 100%;
+    max-height: min(44vw, 620px);
+  }
 }
 @media (max-width: 1060px) {
   :root {

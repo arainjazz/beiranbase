@@ -20,7 +20,7 @@ export function PhotoViewer({ gallery, onClose }: { gallery: Gallery; onClose: (
       }}
     >
       <DialogContent
-        className="max-w-[min(96vw,1520px)] gap-3 border-0 bg-[#0b1e19] px-4 pt-13 pb-5 text-white shadow-none sm:px-8"
+        className="max-h-[96dvh] max-w-[min(96vw,1520px)] grid-cols-1 gap-3 overflow-y-auto border-0 bg-[#0b1e19] px-4 pt-13 pb-5 text-white shadow-none sm:px-8"
         aria-describedby={undefined}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") step(-1);
@@ -44,8 +44,10 @@ export function PhotoViewer({ gallery, onClose }: { gallery: Gallery; onClose: (
               <ArrowLeft size={20} />
             </button>
           )}
-          <div aria-live="polite" className="text-center text-sm sm:text-base">
-            <p>{current.caption || current.alt}</p>
+          <div aria-live="polite" className="min-w-0 text-center text-sm sm:text-base">
+            <p key={index} className="max-h-[16dvh] overflow-y-auto [overflow-wrap:anywhere]">
+              {current.caption || current.alt}
+            </p>
             <p className="mt-1 font-serif text-sm text-white/70">
               {index + 1} / {count}
             </p>

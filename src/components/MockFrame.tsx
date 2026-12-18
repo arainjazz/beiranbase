@@ -1,10 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { TemplateEditor } from "./TemplateEditor";
 import { SiteShell } from "./SiteShell";
 import { useSession } from "@/hooks/useSession";
 import { supabase } from "@/integrations/supabase/client";
 import { PhotoViewer, type Gallery } from "./PhotoViewer";
 import { POND_EDITION } from "@/lib/edition";
+import { renderSection, unwrapJournal } from "@/lib/journal";
 
 const SectionEditorDialog = lazy(() =>
   import("./SectionEditorDialog").then((m) => ({ default: m.SectionEditorDialog })),
@@ -66,18 +66,10 @@ function getHeading(el: HTMLElement) {
   return el.querySelector("h1,h2,h3,h4")?.textContent?.trim() || "";
 }
 
-function readImageAsDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
 function cleanAdminChrome(el: HTMLElement) {
   const clone = el.cloneNode(true) as HTMLElement;
   clone.querySelectorAll(`[${ADMIN_ATTR}]`).forEach((node) => node.remove());
+  unwrapJournal(clone);
   clone.removeAttribute(EDITABLE_ATTR);
   clone.querySelectorAll(`[${EDITABLE_ATTR}]`).forEach((n) => n.removeAttribute(EDITABLE_ATTR));
   clone
@@ -103,7 +95,7 @@ function fitFrame(frame: HTMLIFrameElement, doc: Document) {
 }
 
 type EditingState =
-  | { mode: "edit"; idx: number; html: string; title: string }
+  | { mode: "edit"; idx: number; html: string; article: boolean; imageIndex?: number }
   | { mode: "add"; idx: number }
   | null;
 
@@ -148,32 +140,24 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
 
     doc.querySelectorAll(`[${ADMIN_ATTR}]`).forEach((el) => el.remove());
 
-    const blocks = pickBlocks(doc);
+    const blocks = new Map(pickBlocks(doc).map((el, idx) => [idx, el]));
+    const appended: HTMLElement[] = [];
     if (savedByOrder.size > 0) {
-      blocks.forEach((el, idx) => {
-        const saved = savedByOrder.get(idx);
-        if (!saved) return;
-        const wrap = doc.createElement("div");
-        wrap.innerHTML = saved.body;
-        const repl = wrap.firstElementChild as HTMLElement | null;
-        if (repl) {
-          el.replaceWith(repl);
-          blocks[idx] = repl;
+      const main = doc.querySelector("main") ?? doc.body;
+      for (const [order, saved] of savedByOrder) {
+        const section = renderSection(doc, saved.body);
+        if (!section) continue;
+        if (section.classList.contains("lov-saved-section") && !section.id) {
+          section.id = `journal-${saved.id}`;
         }
-      });
-      const main = (doc.querySelector("main") ?? doc.body) as HTMLElement;
-      Array.from(savedByOrder.entries())
-        .filter(([order]) => order >= blocks.length)
-        .sort((a, b) => a[0] - b[0])
-        .forEach(([, saved]) => {
-          const wrap = doc.createElement("div");
-          wrap.innerHTML = saved.body;
-          const el = wrap.firstElementChild as HTMLElement | null;
-          if (el) {
-            main.appendChild(el);
-            blocks.push(el);
-          }
-        });
+        const original = blocks.get(order);
+        if (original) original.replaceWith(section);
+        else {
+          main.append(section);
+          appended.push(section);
+        }
+        blocks.set(order, section);
+      }
       doc.dispatchEvent(new CustomEvent("pond:restore"));
     }
 
@@ -182,52 +166,36 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
     // the guide or moving to a wider screen must also shrink the parent.
     const observer = new ResizeObserver(resize);
     observer.observe(doc.body);
-    const stopResize = () => {
+    const cleanup = () => {
       observer.disconnect();
       cancelAnimationFrame(raf);
+      // A session change can decorate the same document a second time.
+      appended.forEach((section) => section.remove());
     };
 
     if (!isAdmin || !page) {
-      return stopResize;
+      return cleanup;
     }
 
-    // ---- Right-click any image → quick replace (no edit mode required) ----
-    const globalFile = doc.createElement("input");
-    globalFile.setAttribute(ADMIN_ATTR, "global-file");
-    globalFile.type = "file";
-    globalFile.accept = "image/*";
-    globalFile.style.display = "none";
-    doc.body.appendChild(globalFile);
-    let pendingImg: HTMLImageElement | null = null;
+    // A replacement is part of the same draft as the copy. Never publish on file selection.
+    const edit = (sec: HTMLElement, idx: number, imageIndex?: number) =>
+      setEditing({
+        mode: "edit",
+        idx,
+        html: cleanAdminChrome(sec),
+        article: sec.classList.contains("lov-saved-section"),
+        imageIndex,
+      });
     const onContext = (e: MouseEvent) => {
-      const img = (e.target as Element | null)?.closest?.("img");
-      if (!img?.closest(`[${EDITABLE_ATTR}]`)) return;
+      const img = (e.target as Element | null)?.closest("img");
+      const owner = img?.closest<HTMLElement>(`[${EDITABLE_ATTR}]`);
+      if (!img || !owner) return;
       e.preventDefault();
-      pendingImg = img as HTMLImageElement;
-      globalFile.click();
-    };
-    globalFile.onchange = async () => {
-      const file = globalFile.files?.[0];
-      globalFile.value = "";
-      if (!file || !pendingImg) return;
-      try {
-        const dataUrl = await readImageAsDataUrl(file);
-        pendingImg.src = dataUrl;
-        const fullView = pendingImg.closest<HTMLAnchorElement>("a[data-photo]");
-        if (fullView) fullView.href = dataUrl;
-        pendingImg.removeAttribute("srcset");
-        const owner = pendingImg.closest(`[${EDITABLE_ATTR}]`) as HTMLElement | null;
-        pendingImg = null;
-        if (!owner) return;
-        const idx = Number(owner.getAttribute(EDITABLE_ATTR));
-        const heading = getHeading(owner) || `版块 ${idx + 1}`;
-        const html = cleanAdminChrome(owner);
-        await saveSection(page, idx, heading, html, savedByOrder.get(idx));
-        await loadSaved();
-      } catch {
-        window.alert("图片未能保存，请检查图片大小、网络和编辑权限。");
-      }
-      setRevision((r) => r + 1);
+      edit(
+        owner,
+        Number(owner.getAttribute(EDITABLE_ATTR)),
+        Array.from(owner.querySelectorAll("img")).indexOf(img),
+      );
     };
     doc.addEventListener("contextmenu", onContext);
 
@@ -305,12 +273,7 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
       btn.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        setEditing({
-          mode: "edit",
-          idx,
-          html: cleanAdminChrome(sec),
-          title: getHeading(sec) || `版块 ${idx + 1}`,
-        });
+        edit(sec, idx);
       };
       sec.appendChild(btn);
     });
@@ -325,7 +288,8 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
     addBtn.style.cssText =
       "width:100%;padding:20px;border:2px dashed rgba(4,120,87,.45);border-radius:10px;background:#fffef9;color:#065f46;font:600 16px/1 ui-serif,Georgia,serif;cursor:pointer;";
     addBtn.onclick = () => {
-      const newIdx = pickBlocks(doc).length;
+      // A deleted post can leave a gap. Never reuse a surviving post's position.
+      const newIdx = Math.max(-1, ...blocks.keys()) + 1;
       setEditing({ mode: "add", idx: newIdx });
     };
     bar.appendChild(addBtn);
@@ -333,7 +297,7 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
 
     resize();
     return () => {
-      stopResize();
+      cleanup();
       doc.removeEventListener("contextmenu", onContext);
     };
   }, [isAdmin, page, savedByOrder, loadSaved]);
@@ -411,8 +375,11 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
     };
     const bind = () => {
       activeDoc?.removeEventListener("click", onClick);
+      activeDoc?.removeEventListener("pond:restore", scrollToNote);
       activeDoc = frame.contentDocument;
       activeDoc?.addEventListener("click", onClick);
+      // Linked articles may arrive after the template has finished loading.
+      activeDoc?.addEventListener("pond:restore", scrollToNote);
       scrollToNote();
     };
     frame.addEventListener("load", bind);
@@ -422,6 +389,7 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
       cancelAnimationFrame(pending);
       frame.removeEventListener("load", bind);
       activeDoc?.removeEventListener("click", onClick);
+      activeDoc?.removeEventListener("pond:restore", scrollToNote);
       window.removeEventListener("hashchange", scrollToNote);
     };
   }, [src, revision]);
@@ -471,25 +439,18 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
       />
       {afterFrame}
       {gallery && <PhotoViewer gallery={gallery} onClose={() => setGallery(null)} />}
-      {editing?.mode === "edit" && !editing.html.includes('class="lov-saved-section"') ? (
-        <TemplateEditor
-          html={editing.html}
-          title={editing.title}
-          onClose={() => setEditing(null)}
-          onSave={handleSave}
-        />
-      ) : (
-        editing && (
-          <Suspense fallback={<div role="status">正在打开编辑器…</div>}>
-            <SectionEditorDialog
-              initialHtml={editing.mode === "edit" ? editing.html : ""}
-              title={editing.mode === "edit" ? editing.title : `新版块 ${editing.idx + 1}`}
-              onClose={() => setEditing(null)}
-              onSave={handleSave}
-              onDelete={editing.mode === "edit" ? handleDelete : undefined}
-            />
-          </Suspense>
-        )
+      {isAdmin && editing && (
+        <Suspense fallback={<div role="status">正在打开编辑器…</div>}>
+          <SectionEditorDialog
+            initialHtml={editing.mode === "edit" ? editing.html : ""}
+            article={editing.mode === "add" || editing.article}
+            imageIndex={editing.mode === "edit" ? editing.imageIndex : undefined}
+            guide={page === "species"}
+            onClose={() => setEditing(null)}
+            onSave={handleSave}
+            onDelete={editing.mode === "edit" && editing.article ? handleDelete : undefined}
+          />
+        </Suspense>
       )}
     </SiteShell>
   );

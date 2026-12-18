@@ -1,40 +1,55 @@
-import "@blocknote/core/fonts/inter.css";
-import "@blocknote/mantine/style.css";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useCreateBlockNote } from "@blocknote/react";
-import { BlockNoteView } from "@blocknote/mantine";
-import { en, zh } from "@blocknote/core/locales";
+import { useEffect, useRef, useState } from "react";
+import {
+  Bold,
+  Check,
+  Ellipsis,
+  ImagePlus,
+  ImageUp,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Minus,
+  Monitor,
+  Redo2,
+  Smartphone,
+  Strikethrough,
+  Table2,
+  Trash2,
+  Underline,
+  Undo2,
+  X,
+} from "lucide-react";
+import { renderSection } from "@/lib/journal";
+import { editArticle } from "./section-editor/article";
+import { editTemplate } from "./section-editor/template";
+import { validUrl, type Action, type Canvas, type Toolbar } from "./section-editor/editor";
+import canvasCss from "./section-editor/canvas.css?inline";
+import "./section-editor/dialog.css";
 
-/**
- * Build a bilingual dictionary by deep-merging zh + en.
- * String fields become "中文 / English".
- * Array fields (aliases) are concatenated and de-duplicated.
- */
-function buildBilingualDict(): any {
-  const merge = (z: any, e: any): any => {
-    if (typeof z === "string" && typeof e === "string") {
-      if (z === e) return z;
-      return `${z} / ${e}`;
-    }
-    if (Array.isArray(z) && Array.isArray(e)) {
-      return Array.from(new Set([...z, ...e]));
-    }
-    if (z && typeof z === "object" && e && typeof e === "object") {
-      const out: any = {};
-      const keys = new Set([...Object.keys(z), ...Object.keys(e)]);
-      keys.forEach((k) => {
-        out[k] = merge(z[k], e[k]);
-      });
-      return out;
-    }
-    return z ?? e;
-  };
-  return merge(zh, en);
+interface Props {
+  initialHtml: string;
+  article: boolean;
+  imageIndex?: number;
+  guide: boolean;
+  onClose: () => void;
+  onSave: (html: string) => Promise<void>;
+  onDelete?: () => Promise<void>;
 }
 
-/** Convert a File or Blob into a data: URL we can embed directly in HTML. */
-async function fileToDataUrl(file: File | Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
+const tools = [
+  ["strong", "加粗", Bold],
+  ["em", "斜体", Italic],
+  ["underline", "下划线", Underline],
+  ["strike", "删除线", Strikethrough],
+  ["bullet_list", "项目列表", List],
+  ["ordered_list", "编号列表", ListOrdered],
+  ["table", "插入表格", Table2],
+  ["divider", "分隔线", Minus],
+] as const;
+
+function readPhoto(file: File) {
+  return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(reader.error);
@@ -42,162 +57,431 @@ async function fileToDataUrl(file: File | Blob): Promise<string> {
   });
 }
 
-/**
- * Notion-style section editor (bilingual UI + local upload + paste + URL).
- */
 export function SectionEditorDialog({
   initialHtml,
-  title,
+  article,
+  imageIndex,
+  guide,
   onClose,
   onSave,
   onDelete,
-}: {
-  initialHtml: string;
-  title: string;
-  onClose: () => void;
-  onSave: (html: string) => Promise<void> | void;
-  onDelete?: () => Promise<void> | void;
-}) {
-  const dict = useMemo(() => buildBilingualDict(), []);
-  const editor = useCreateBlockNote({
-    dictionary: dict,
-    // Enables local file upload + paste/drag-and-drop in the image block.
-    uploadFile: async (file: File) => {
-      // Inline as base64 data URL — works for URL, local upload, and clipboard paste.
-      return await fileToDataUrl(file);
-    },
-  });
-  const initialized = useRef(false);
+}: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const canvas = useRef<Canvas | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const append = useRef(false);
+  const [frame, setFrame] = useState<Document>();
+  const [toolbar, setToolbar] = useState<Toolbar>();
+  const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+  const [phone, setPhone] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [panel, setPanel] = useState<"image" | "link" | null>(null);
+  const photo = toolbar?.photo;
 
   useEffect(() => {
-    if (initialized.current) return;
-    initialized.current = true;
-    (async () => {
-      try {
-        const blocks = await editor.tryParseHTMLToBlocks(initialHtml || "<p></p>");
-        editor.replaceBlocks(editor.document, blocks.length ? blocks : [{ type: "paragraph" } as any]);
-      } catch {
-        // fall back to empty
-      } finally {
-        setReady(true);
-      }
-    })();
-  }, [editor, initialHtml]);
+    const el = dialog.current!;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    el.showModal();
+    return () => {
+      document.body.style.overflow = overflow;
+      el.close();
+    };
+  }, []);
 
-  // Global clipboard paste fallback: if the user pastes an image anywhere
-  // inside the editor area, insert an image block at the current cursor.
-  const wrapRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const onPaste = async (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const it of Array.from(items)) {
-        if (it.kind === "file" && it.type.startsWith("image/")) {
-          const file = it.getAsFile();
-          if (!file) continue;
-          e.preventDefault();
-          const url = await fileToDataUrl(file);
-          try {
-            const cursor = editor.getTextCursorPosition();
-            editor.insertBlocks(
-              [{ type: "image", props: { url } } as any],
-              cursor.block,
-              "after",
-            );
-          } catch {
-            // ignore
-          }
+    if (!frame) return;
+    const section = renderSection(
+      frame,
+      initialHtml || '<section class="lov-saved-section"><h1></h1></section>',
+    );
+    if (!section) return;
+    if (!initialHtml) section.append(frame.createElement("p"));
+    frame.querySelector("main")!.replaceChildren(section);
+    const edit = article ? editArticle : editTemplate;
+    const session = edit({
+      doc: frame,
+      section,
+      imageIndex,
+      update: (bar, changed) => {
+        setToolbar(bar);
+        setDirty(changed);
+        setError("");
+      },
+    });
+    canvas.current = session;
+    const stay = (event: MouseEvent) => {
+      if ((event.target as Element).closest("a,button")) event.preventDefault();
+      setPanel(null);
+    };
+    frame.addEventListener("click", stay);
+    return () => {
+      frame.removeEventListener("click", stay);
+      session.destroy();
+      canvas.current = null;
+    };
+  }, [frame, initialHtml, article, imageIndex]);
+
+  function cancel() {
+    if (!busy && (!dirty || window.confirm("还有未发布的修改。确定放弃这些修改吗？"))) onClose();
+  }
+  async function save(remove = false) {
+    if (busy || !canvas.current) return;
+    if (remove && (!onDelete || !window.confirm("确定删除整篇文章吗？删除后无法恢复。"))) return;
+    setBusy(true);
+    try {
+      if (remove) await onDelete!();
+      else {
+        const html = canvas.current.html();
+        if (!html) {
+          setError(article ? "请先写下内容或插入图片。" : "版块文字不能为空，请补全后再发布。");
           return;
         }
+        await onSave(html);
+      }
+      onClose();
+    } catch {
+      setError((remove ? "删除失败。" : "保存失败，修改仍在。") + "请检查网络和编辑权限后重试。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function upload(files: File[], insert = false) {
+    if (!files.length || busy || !canvas.current) return;
+    setBusy(true);
+    try {
+      const photos = files.filter((file) => file.type.startsWith("image/"));
+      if (!photos.length) throw new Error();
+      for (const [index, file] of photos.entries()) {
+        const src = await readPhoto(file);
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        canvas.current?.setPhoto({ src }, insert || index > 0);
+        if (!article) break;
+      }
+      setPanel(null);
+    } catch {
+      setError("图片读取失败，请选择有效的图片文件。");
+    } finally {
+      setBusy(false);
+    }
+  }
+  function choose(insert: boolean) {
+    append.current = insert;
+    picker.current!.click();
+  }
+
+  useEffect(() => {
+    if (!frame) return;
+    const keys = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (panel) setPanel(null);
+        else cancel();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (!panel) void save();
       }
     };
-    el.addEventListener("paste", onPaste as any);
-    return () => el.removeEventListener("paste", onPaste as any);
-  }, [editor]);
+    const files = (e: ClipboardEvent | DragEvent) => {
+      const transfer = "clipboardData" in e ? e.clipboardData : e.dataTransfer;
+      if (!transfer?.types.includes("Files")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type === "drop" && "dataTransfer" in e) canvas.current?.targetDrop(e);
+      if (e.type !== "dragover") void upload(Array.from(transfer.files));
+    };
+    const warn = (e: BeforeUnloadEvent) => {
+      if (dirty) e.preventDefault();
+    };
+    frame.addEventListener("keydown", keys);
+    document.addEventListener("keydown", keys);
+    frame.addEventListener("paste", files, true);
+    frame.addEventListener("dragover", files, true);
+    frame.addEventListener("drop", files, true);
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      frame.removeEventListener("keydown", keys);
+      document.removeEventListener("keydown", keys);
+      frame.removeEventListener("paste", files, true);
+      frame.removeEventListener("dragover", files, true);
+      frame.removeEventListener("drop", files, true);
+      window.removeEventListener("beforeunload", warn);
+    };
+  });
 
-  const save = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const html = await editor.blocksToHTMLLossy(editor.document);
-      const wrapped = `<section class="lov-saved-section" style="max-width:980px;margin:48px auto;padding:32px 28px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;line-height:1.75;">${html}</section>`;
-      await onSave(wrapped);
-      onClose();
-    } catch {
-      window.alert("未能保存，请检查网络和编辑权限后重试。");
-    } finally {
-      setBusy(false);
-    }
+  const imageLabel = article && !photo ? "插入图片" : "更换图片";
+  const title = initialHtml ? (article ? "编辑文章" : "编辑版块") : "新建文章";
+  const showPhotoTools = article || !!photo || toolbar?.photoCount === 1;
+  const run = (action: Action) => {
+    setPanel(null);
+    canvas.current?.run(action);
   };
-
-  const remove = async () => {
-    if (!onDelete) return;
-    if (!confirm("确定要删除该版块吗？此操作不可撤销。/ Delete this section? This cannot be undone.")) return;
-    setBusy(true);
-    try {
-      await onDelete();
-      onClose();
-    } catch {
-      window.alert("删除失败，请检查网络和编辑权限后重试。");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const source =
+    '<!doctype html><html lang="zh-CN"><head><link rel="stylesheet" href="/mock/pond.css">' +
+    (guide
+      ? '<link rel="stylesheet" href="/mock/guide.css"><link rel="stylesheet" href="/mock/specimen.css">'
+      : "") +
+    "<style>" +
+    canvasCss +
+    "</style></head><body><main></main></body></html>";
 
   return (
-    <div className="fixed inset-0 z-[120] flex flex-col bg-black/50" onClick={onClose}>
-      <div
-        className="m-auto flex h-[92vh] w-[min(960px,96vw)] flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      className="pond-editor"
+      onCancel={(e) => {
+        e.preventDefault();
+        cancel();
+      }}
+    >
+      <header>
+        <div className="pe-name">
+          <img src="/logo.svg" width="33" height="33" alt="" />
+          <h2>{title}</h2>
+          {dirty && <small>未发布</small>}
+        </div>
+        <div
+          className="pe-devices"
+          role="group"
+          aria-label="画布宽度"
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <button aria-label="电脑排版" aria-pressed={!phone} onClick={() => setPhone(false)}>
+            <Monitor />
+            电脑
+          </button>
+          <button aria-label="手机排版" aria-pressed={phone} onClick={() => setPhone(true)}>
+            <Smartphone />
+            手机
+          </button>
+        </div>
+        <div className="pe-actions">
+          {onDelete && (
+            <button
+              title="删除整篇文章"
+              aria-label="删除整篇文章"
+              disabled={busy}
+              className="pe-delete"
+              onClick={() => void save(true)}
+            >
+              <Trash2 />
+            </button>
+          )}
+          <button disabled={busy} onClick={cancel}>
+            取消
+          </button>
+          <button
+            disabled={busy || !toolbar || !!panel}
+            className="pe-publish"
+            title="保存后，访客即可看到修改"
+            onClick={() => void save()}
+          >
+            <Check />
+            {busy ? "处理中…" : "保存发布"}
+          </button>
+        </div>
+      </header>
+      <fieldset
+        className="pe-tools"
+        data-expanded={expanded}
+        disabled={busy || !toolbar}
+        aria-label="编辑工具"
+        onMouseDown={(e) => {
+          if ((e.target as Element).closest("button")) e.preventDefault();
+        }}
       >
-        <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-3">
-          <div className="font-serif text-lg text-emerald-900">
-            编辑版块 / Edit Section：{title}
-          </div>
-          <div className="flex gap-2">
-            {onDelete && (
+        <button
+          title="撤销"
+          aria-label="撤销"
+          disabled={!toolbar?.undo}
+          onClick={() => run("undo")}
+        >
+          <Undo2 />
+        </button>
+        <button
+          title="重做"
+          aria-label="重做"
+          disabled={!toolbar?.redo}
+          onClick={() => run("redo")}
+        >
+          <Redo2 />
+        </button>
+        <i />
+        {article && !photo && (
+          <>
+            <select
+              aria-label="段落样式"
+              value={toolbar?.format || "paragraph"}
+              onChange={(e) => run(e.target.value as Action)}
+            >
+              <option value="paragraph">正文</option>
+              <option value="title">大标题</option>
+              <option value="heading">标题</option>
+              <option value="h3">小标题</option>
+              <option value="h4">四级标题</option>
+              <option value="quote">引用</option>
+              <option value="code_block">代码</option>
+            </select>
+            <i />
+            {tools.map(([action, label, Icon]) => (
               <button
-                onClick={remove}
-                disabled={busy}
-                className="rounded border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+                key={action}
+                className={action === "strong" || action === "em" ? "pe-common" : "pe-extra"}
+                title={label}
+                aria-label={label}
+                aria-pressed={toolbar?.active.includes(action)}
+                onClick={() => run(action)}
               >
-                删除版块 / Delete
+                <Icon />
+              </button>
+            ))}
+            <button
+              className="pe-extra"
+              title="添加或修改链接"
+              aria-label="链接"
+              aria-pressed={!!toolbar?.link || panel === "link"}
+              onClick={() => setPanel(panel === "link" ? null : "link")}
+            >
+              <Link2 />
+            </button>
+            <i />
+          </>
+        )}
+        {!article && (
+          <span className="pe-tip">
+            {photo
+              ? "已选中图片"
+              : toolbar?.photoCount
+                ? "点文字直接修改，点图片可替换"
+                : "点文字直接修改"}
+          </span>
+        )}
+        {showPhotoTools && (
+          <>
+            <button className="pe-photo" aria-label={imageLabel} onClick={() => choose(false)}>
+              <ImageUp />
+              <span>{imageLabel}</span>
+            </button>
+            <button
+              className={article && !photo ? "pe-extra" : ""}
+              title="使用图片网址"
+              aria-label="使用图片网址"
+              aria-pressed={panel === "image"}
+              onClick={() => setPanel(panel === "image" ? null : "image")}
+            >
+              {photo || !article ? <Link2 /> : "网络图片"}
+            </button>
+            {article && !photo && (
+              <button
+                className="pe-expand"
+                aria-label="更多工具"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                <Ellipsis />
               </button>
             )}
-            <button
-              onClick={onClose}
-              disabled={busy}
-              className="rounded border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50 disabled:opacity-50"
-            >
-              取消 / Cancel
+          </>
+        )}
+        {photo && article && (
+          <>
+            <button className="pe-photo" aria-label="再加一张" onClick={() => choose(true)}>
+              <ImagePlus />
+              <span>再加一张</span>
             </button>
+            <i />
+            <input
+              aria-label="图片说明"
+              placeholder="添加图片说明"
+              value={photo.caption}
+              onChange={(e) => canvas.current?.setPhoto({ caption: e.target.value })}
+            />
             <button
-              onClick={save}
-              disabled={busy || !ready}
-              className="rounded bg-emerald-700 px-4 py-1.5 text-sm text-white hover:bg-emerald-800 disabled:opacity-50"
+              className="pe-delete"
+              aria-label="删除图片"
+              title="删除图片"
+              onClick={() => run("removePhoto")}
             >
-              {busy ? "保存中… / Saving…" : "保存 / Save"}
+              <Trash2 />
             </button>
-          </div>
-        </div>
-        <div ref={wrapRef} className="flex-1 overflow-auto bg-[#fafaf7] py-6">
-          {ready ? (
-            <BlockNoteView editor={editor} editable theme="light" />
-          ) : (
-            <div className="p-10 text-center text-sm text-neutral-500">
-              加载编辑器… / Loading editor…
-            </div>
+          </>
+        )}
+      </fieldset>
+      <input
+        type="file"
+        hidden
+        ref={picker}
+        multiple={article}
+        accept="image/*"
+        onChange={(e) => {
+          void upload(Array.from(e.target.files ?? []), append.current);
+          e.target.value = "";
+        }}
+      />
+      {panel && (
+        <form
+          key={panel}
+          className="pe-panel"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const value = String(new FormData(e.currentTarget).get("url")).trim();
+            if (!validUrl(value, panel === "image") && (value || panel === "image")) {
+              setError("请填写有效的网址。");
+              return;
+            }
+            if (panel === "link") canvas.current?.setLink?.(value);
+            else canvas.current?.setPhoto({ src: value });
+            setPanel(null);
+          }}
+        >
+          <input
+            autoFocus
+            name="url"
+            aria-label={panel === "link" ? "链接地址" : "图片网址"}
+            placeholder={panel === "link" ? "输入链接地址" : "输入图片网址"}
+            defaultValue={panel === "link" ? toolbar?.link : ""}
+          />
+          {panel === "link" && toolbar?.link && (
+            <button
+              type="button"
+              onClick={() => {
+                canvas.current?.setLink?.("");
+                setPanel(null);
+              }}
+            >
+              移除链接
+            </button>
           )}
-        </div>
-        <div className="border-t border-neutral-200 bg-neutral-50 px-5 py-2 text-xs text-neutral-500">
-          提示 / Tip：输入「/」插入模块；图片可粘贴 (Ctrl/⌘+V)、拖拽本地文件、或填写 URL。
-          Type "/" to insert blocks; images support clipboard paste, local file upload, and URL.
-        </div>
+          <button className="pe-publish">应用</button>
+          <button
+            aria-label="关闭"
+            type="button"
+            onClick={() => {
+              setPanel(null);
+              setError("");
+            }}
+          >
+            <X />
+          </button>
+        </form>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <div className="pe-workspace" inert={busy}>
+        <iframe
+          title="页面编辑画布"
+          sandbox="allow-same-origin"
+          srcDoc={source}
+          data-phone={phone}
+          onLoad={(event) => setFrame(event.currentTarget.contentDocument ?? undefined)}
+        />
       </div>
-    </div>
+    </dialog>
   );
 }

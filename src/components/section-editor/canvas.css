@@ -1,0 +1,80 @@
+html {
+  scroll-behavior: auto;
+}
+body {
+  padding-bottom: 14vh;
+}
+.ProseMirror {
+  position: relative;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+  caret-color: var(--ink);
+  outline: none;
+  min-height: 55vh;
+}
+.ProseMirror:focus-visible {
+  outline: none;
+}
+.ProseMirror img {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ProseMirror .enlarge,
+img {
+  cursor: pointer;
+}
+.ProseMirror [data-journal="zoom"] {
+  white-space: normal;
+}
+.ProseMirror :is(h1, h2, h3, h4, p):has(> br.ProseMirror-trailingBreak:only-child)::before {
+  color: #819384;
+  content: "输入标题";
+  position: absolute;
+  pointer-events: none;
+}
+.ProseMirror p:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: none;
+}
+.ProseMirror > p:first-child:has(> br.ProseMirror-trailingBreak:only-child)::before,
+.ProseMirror
+  > :is(h1, h2):first-child
+  + p:last-child:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: "在这里写正文，或粘贴图片…";
+}
+.ProseMirror .ProseMirror-selectednode,
+img[data-selected] {
+  outline: 3px solid #36744e;
+  outline-offset: 4px;
+}
+.ProseMirror .selectedCell {
+  background: #d9e6d8;
+}
+pond-text {
+  cursor: text;
+  border-radius: 2px;
+  -webkit-user-select: text;
+  user-select: text;
+  white-space: normal;
+}
+pond-text:hover,
+img:not(.ProseMirror img):hover {
+  outline: 1px dashed #9baf96;
+  outline-offset: 3px;
+}
+pond-text:focus {
+  outline: 2px solid #65936b;
+  outline-offset: 3px;
+  background: #aaa97715;
+}
+pond-text:empty::before {
+  content: "填写文字";
+  opacity: 0.6;
+}
+.hero pond-text:focus {
+  outline-color: #fcf5df;
+}
+a:has(pond-text),
+button:has(pond-text) {
+  cursor: text;
+}
