@@ -1,692 +1,208 @@
-<!DOCTYPE html>
-
-<html lang="zh-CN"><head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>物种发现 | 北然生态基地</title>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;600;700&amp;family=Inter:wght@400;500;600&amp;family=Public+Sans:wght@500;600&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    "colors": {
-                        "tertiary": "#6d5e00",
-                        "on-surface-variant": "#434653",
-                        "on-background": "#1b1c1d",
-                        "surface": "#faf9fa",
-                        "secondary-container": "#dfe3e8",
-                        "on-tertiary-container": "#4a3f00",
-                        "on-primary-fixed": "#001946",
-                        "on-error-container": "#93000a",
-                        "secondary-fixed-dim": "#c2c7cc",
-                        "inverse-primary": "#b1c5ff",
-                        "on-tertiary-fixed": "#211b00",
-                        "inverse-on-surface": "#f2f0f1",
-                        "primary-fixed-dim": "#b1c5ff",
-                        "outline-variant": "#c3c6d5",
-                        "on-secondary-fixed-variant": "#42474b",
-                        "secondary-fixed": "#dfe3e8",
-                        "primary": "#094cb2",
-                        "surface-container-highest": "#e3e2e3",
-                        "error": "#ba1a1a",
-                        "on-secondary": "#ffffff",
-                        "background": "#faf9fa",
-                        "inverse-surface": "#303031",
-                        "surface-container-high": "#e9e8e9",
-                        "surface-tint": "#2259bf",
-                        "surface-bright": "#faf9fa",
-                        "primary-container": "#3366cc",
-                        "on-surface": "#1b1c1d",
-                        "primary-fixed": "#d9e2ff",
-                        "on-tertiary": "#ffffff",
-                        "tertiary-fixed-dim": "#dcc661",
-                        "tertiary-fixed": "#f9e37a",
-                        "surface-dim": "#dbdadb",
-                        "on-primary": "#ffffff",
-                        "surface-container": "#efedee",
-                        "on-tertiary-fixed-variant": "#524600",
-                        "on-error": "#ffffff",
-                        "error-container": "#ffdad6",
-                        "surface-container-lowest": "#ffffff",
-                        "tertiary-container": "#bfab49",
-                        "outline": "#737784",
-                        "on-secondary-fixed": "#171c20",
-                        "on-secondary-container": "#606569",
-                        "on-primary-fixed-variant": "#00419d",
-                        "surface-variant": "#e3e2e3",
-                        "surface-container-low": "#f5f3f4",
-                        "on-primary-container": "#e7ebff",
-                        "secondary": "#5a5f63"
-                    },
-                    "borderRadius": {
-                        "DEFAULT": "0.125rem",
-                        "lg": "0.25rem",
-                        "xl": "0.5rem",
-                        "full": "0.75rem"
-                    },
-                    "spacing": {
-                        "base": "8px",
-                        "container-max": "1200px",
-                        "margin-mobile": "16px",
-                        "gutter": "24px",
-                        "margin-desktop": "64px"
-                    },
-                    "fontFamily": {
-                        "headline": ["Noto Serif"],
-                        "display": ["Noto Serif"],
-                        "body": ["Inter"],
-                        "label": ["Public Sans"]
-                    }
-                },
-            },
-        }
-    </script>
-<style>
-        .material-symbols-outlined {
-            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-        }
-        .archival-border {
-            border: 1px solid #c3c6d5;
-        }
-        .glass-header {
-            background: rgba(250, 249, 250, 0.85);
-            backdrop-filter: blur(12px);
-        }
-        .text-tracking-widest {
-            letter-spacing: 0.15em;
-        }
-        h1, h2, h3, h4, .font-serif {
-            font-family: 'Noto Serif', serif;
-        }
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-        /* Image frame with graceful fallback: the species name sits behind the photo;
-           if the photo fails to load, the labelled placeholder remains visible. */
-        .photo-frame {
-            position: relative;
-            overflow: hidden;
-            background: linear-gradient(135deg, #d9e2ff 0%, #eef1f6 60%, #dcd9c8 100%);
-        }
-        .photo-frame .photo-fallback {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 1rem;
-            z-index: 0;
-            color: #00419d;
-        }
-        .photo-frame img {
-            position: absolute !important;
-            inset: 0;
-            width: 100% !important;
-            height: 100% !important;
-            max-width: none !important;
-            object-fit: cover !important;
-            border-radius: 0 !important;
-            z-index: 1;
-        }
-        /* Per-species gallery thumbnails */
-        .gallery-thumb {
-            cursor: pointer;
-            opacity: 0.6;
-            transition: opacity 0.2s ease;
-            border: none;
-            padding: 0;
-        }
-        .gallery-thumb:hover { opacity: 1; }
-        .gallery-thumb.is-active {
-            opacity: 1;
-            outline: 2px solid #094cb2;
-            outline-offset: -2px;
-            z-index: 2;
-        }
-        /* Lightbox */
-        #lightbox { display: none; }
-        #lightbox.open { display: flex; }
-    </style>
-</head>
-<body class="bg-surface text-on-surface overflow-x-hidden">
-<main class="pt-20">
-<!-- Intro Hero -->
-<section class="relative py-24 px-margin-mobile md:px-margin-desktop bg-surface-container-low overflow-hidden">
-<div class="max-w-container-max mx-auto relative z-10 text-center">
-<span class="font-label text-xs text-tertiary text-tracking-widest uppercase mb-3 block font-bold">Hainan Living Archive · 海南生命档案</span>
-<h1 class="text-4xl md:text-6xl font-bold text-on-background mb-6 leading-tight">多物种共生</h1>
-<p class="text-lg text-on-surface-variant max-w-2xl mx-auto mb-4 font-body leading-relaxed">
-                从海岸滩涂到水田林缘，北然基地与周边土地上栖息着丰富的生命。我们以图文档案的方式记录这些飞鸟、游鱼、草木与家畜，呈现海南低地农田—湿地—海岸交织而成的生命网络。
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>物种图鉴 | 北然生态基地</title>
+    <link rel="stylesheet" href="/mock/pond.css" />
+    <link rel="stylesheet" href="/mock/guide.css" />
+    <script src="/vendor/d3.v7.min.js" defer></script>
+    <link rel="stylesheet" href="/mock/specimen.css" />
+    <script src="/mock/guide.js" type="module"></script>
+  </head>
+  <body>
+    <main>
+      <section class="wrap feature guide flipped">
+        <figure>
+          <img
+            class="art"
+            src="/pond/bee-eater.webp"
+            alt="栗喉蜂虎博物插画，侧身停在枝头，蓝色尾羽向右下方延伸"
+            width="1536"
+            height="1024"
+            fetchpriority="high"
+          />
+          <figcaption>
+            栗喉蜂虎　
+            <i>Merops philippinus</i>
+            　·　博物插画
+          </figcaption>
+        </figure>
+        <div class="copy">
+          <p class="label">
+            海南生命档案
+            <span>HAINAN LIVING ARCHIVE</span>
+          </p>
+          <h1>
+            在北然，
+            <br />
+            与万物为邻。
+          </h1>
+          <p>
+            从脚边的草，到水面一闪而过的白影。翻开图鉴认一认，再顺着线索，看看这些生命是怎么遇见的。
+          </p>
+          <div class="guide-actions">
+            <a href="/species#archive" target="_top" class="cta"
+              >翻开图鉴
+              <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#ArrowDown"></use></svg
+            ></a>
+            <a href="/species#network" target="_top" class="more"
+              ><svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#Orbit"></use></svg>
+              生命关系网</a
+            >
+          </div>
+        </div>
+      </section>
+      <section class="wrap" id="archive" aria-label="物种图鉴">
+        <div class="archive-head">
+          <div>
+            <p class="label">物种图鉴 <span>FIELD GUIDE</span></p>
+            <h2>从一张照片认起</h2>
+          </div>
+          <a class="more" href="/species#network" target="_top"
+            >探索生命关系网
+            <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#ArrowDown"></use></svg
+          ></a>
+        </div>
+        <p class="guide-about">
+          26 个物种与类群，50
+          张来自各地自然观察者的参考照片。封面经过裁切，点开就能看全图、读笔记，也能找到摄影者的署名。
+        </p>
+        <div id="birds"></div>
+        <div id="algae"></div>
+        <div class="filters" id="filters">
+          <div role="group" aria-label="按类群筛选">
+            <button type="button" data-filter="全部" aria-pressed="true">全部</button
+            ><button type="button" data-filter="鸟类" aria-pressed="false">鸟类</button
+            ><button type="button" data-filter="鱼虾" aria-pressed="false">鱼虾</button
+            ><button type="button" data-filter="藻类" aria-pressed="false">藻类</button
+            ><button type="button" data-filter="植物" aria-pressed="false">植物</button
+            ><button type="button" data-filter="哺乳类" aria-pressed="false">哺乳类</button
+            ><button type="button" data-filter="爬行类" aria-pressed="false">爬行类</button>
+          </div>
+          <label
+            ><svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#Search"></use></svg
+            ><input
+              type="search"
+              id="species-search"
+              aria-label="搜索名称、学名或生境"
+              placeholder="搜索名称、学名或生境"
+          /></label>
+        </div>
+        <div class="match">
+          <span id="matches" role="status"></span>
+          <button type="button" id="reset" hidden>清除筛选</button>
+        </div>
+        <div id="records"></div>
+        <nav id="pages" aria-label="图鉴翻页"></nav>
+        <noscript>请启用浏览器的 JavaScript 来翻阅照片和探索生命关系网。</noscript>
+      </section>
+      <section class="network" id="network" aria-label="生命关系网">
+        <div id="web" class="network-inner">
+          <div class="net-head">
+            <div>
+              <p class="label">互动探索 <span>LIVING WEB</span></p>
+              <h2>生命关系网</h2>
+            </div>
+            <form class="path-form">
+              <label>从<select id="from" aria-label="起点物种"></select></label>
+              <label>到<select id="to" aria-label="终点物种"></select></label>
+              <button type="submit">
+                <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#Route"></use></svg
+                >找联系
+              </button>
+            </form>
+          </div>
+          <div id="eco-net-wrap">
+            <div class="net-bar">
+              <div class="legend">
+                <span class="habitat">生境相连</span><span class="food">食物与觅食</span
+                ><span class="trait">形态与习性</span>
+              </div>
+              <button id="read-route" type="button" hidden>
+                <span></span>
+                <u>读连线说明</u>
+                <svg class="icon" aria-hidden="true">
+                  <use href="/mock/icons.svg#ArrowDown"></use>
+                </svg>
+              </button>
+              <div class="zoom-tools">
+                <button type="button" data-zoom="out" aria-label="缩小关系网" title="缩小">
+                  <svg aria-hidden="true" class="icon">
+                    <use href="/mock/icons.svg#Minus"></use>
+                  </svg>
+                </button>
+                <output id="scale" aria-label="缩放比例">100%</output>
+                <button type="button" data-zoom="in" aria-label="放大关系网" title="放大">
+                  <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#Plus"></use></svg>
+                </button>
+                <button
+                  type="button"
+                  data-zoom="reset"
+                  aria-label="复位关系网"
+                  title="还原全部位置，清除路径"
+                >
+                  <svg aria-hidden="true" class="icon">
+                    <use href="/mock/icons.svg#RotateCcw"></use></svg
+                  ><span>复位</span>
+                </button>
+              </div>
+            </div>
+            <div class="map-stage">
+              <svg
+                id="eco-net"
+                role="group"
+                aria-label="海南生命关系网，点选物种阅读图文简介，拖动物种或平移画布"
+                aria-describedby="eco-tip"
+              ></svg>
+            </div>
+            <div class="net-foot">
+              <span id="eco-tip" role="status">点照片读简介，拖动节点或画布，双指缩放。</span
+              ><span id="net-count"></span>
+            </div>
+          </div>
+          <div id="route-summary" aria-live="polite" hidden></div>
+          <p class="boundaries">
+            连线依据生境、食性和习性绘制。相邻代表一种联系，可能的捕食关系仅作示例。照片与连线均不作为北然的现场记录。
+          </p>
+        </div>
+      </section>
+      <section class="tint">
+        <div class="wrap birdnote">
+          <div>
+            <p class="label">北然博物志 <span>FIELD NOTES</span></p>
+            <h2>树上有鸟，<br />巢却在脚下</h2>
+          </div>
+          <div>
+            <p>
+              看栗喉蜂虎的照片，眼睛容易跟着那条蓝尾巴往树梢上走。要是想知道它把窝安在哪儿，得把目光移到树下，再往河边的沙坡上挪一挪。
             </p>
-</div>
-</section>
-<!-- Featured Species -->
-<section class="py-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
-<div class="flex items-end justify-between mb-12 border-b border-outline-variant pb-6">
-<div>
-<span class="font-label text-xs text-tertiary text-tracking-widest uppercase mb-2 block font-bold">Featured Archive</span>
-<h2 class="text-3xl md:text-4xl font-bold text-on-background">本期主角物种</h2>
-</div>
-<a class="flex items-center gap-2 text-primary font-label text-sm hover:underline" href="#species-grid">浏览全部物种 <span class="material-symbols-outlined text-sm">arrow_forward</span></a>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-12 gap-10">
-<!-- Main Image Card -->
-<div class="md:col-span-8 relative overflow-hidden group photo-frame h-[500px] md:h-[600px]">
-<div class="photo-fallback"><span class="material-symbols-outlined text-5xl mb-2">photo_camera</span><span class="font-serif text-2xl font-bold">栗喉蜂虎</span></div>
-<img alt="栗喉蜂虎 Blue-tailed Bee-eater" class="transition-transform duration-1000 group-hover:scale-105" loading="lazy" onerror="this.style.display='none'" src="https://en.wikipedia.org/w/index.php?title=Special:Redirect/file/Blue-tailed_bee-eater_(Merops_philippinus).jpg&width=1200"/>
-<div class="absolute inset-0 z-10 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-8 md:p-16 pointer-events-none">
-<span class="bg-primary text-on-primary w-fit px-3 py-1 rounded-sm mb-4 font-label text-xs uppercase tracking-widest">夏候鸟 · 鸟纲</span>
-<h3 class="text-3xl md:text-5xl font-bold text-white mb-4">栗喉蜂虎 <span class="text-white/60 text-2xl font-normal italic">(Merops philippinus)</span></h3>
-<p class="text-white/80 text-lg max-w-xl font-body leading-relaxed">海南夏季最艳丽的候鸟之一。喉部栗红、体羽翠绿，成群在沙质崖壁掘洞筑巢，于空中追捕蜻蜓与蜂类，被誉为"中国最美小鸟"之一。</p>
-</div>
-</div>
-<!-- Detail Cards Stack -->
-<div class="md:col-span-4 flex flex-col gap-10">
-<div class="flex-1 bg-white p-8 archival-border flex flex-col justify-between">
-<div>
-<h4 class="text-xl font-bold text-on-background mb-6 border-b border-outline-variant pb-2">档案速览 Field Data</h4>
-<div class="space-y-4">
-<div class="flex justify-between border-b border-surface-container pb-2">
-<span class="text-on-surface-variant font-label text-xs uppercase">科 属</span>
-<span class="text-primary font-bold text-sm">蜂虎科 Meropidae</span>
-</div>
-<div class="flex justify-between border-b border-surface-container pb-2">
-<span class="text-on-surface-variant font-label text-xs uppercase">栖息生境</span>
-<span class="text-primary font-bold text-sm">沿海沙地 · 农田边</span>
-</div>
-<div class="flex justify-between border-b border-surface-container pb-2">
-<span class="text-on-surface-variant font-label text-xs uppercase">食 性</span>
-<span class="text-primary font-bold text-sm">空中捕食昆虫</span>
-</div>
-</div>
-</div>
-<p class="text-sm text-on-surface-variant italic mt-8 border-l-2 border-primary pl-4 font-body">"夏日掠过田野的一抹翠绿与栗红。"</p>
-</div>
-<div class="flex-1 bg-primary text-on-primary p-8 relative overflow-hidden flex flex-col justify-center">
-<h4 class="text-2xl font-bold mb-4 relative z-10">基地观察 Field Notes</h4>
-<p class="text-sm mb-8 opacity-90 leading-relaxed relative z-10">每年四至九月，蜂虎在基地周边的沙坡集群繁殖。它们捕食大量农田飞虫，是天然的"飞行害虫控制员"。</p>
-<span class="material-symbols-outlined absolute -right-8 -bottom-8 text-[160px] opacity-10 rotate-12" style="font-variation-settings: 'FILL' 1;">flutter_dash</span>
-</div>
-</div>
-</div>
-</section>
-<!-- Category Overview -->
-<section class="py-24 bg-surface-container">
-<div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
-<div class="text-center mb-16">
-<span class="font-label text-xs text-primary font-bold uppercase tracking-[0.3em] mb-4 block">Archive Classification</span>
-<h2 class="text-3xl md:text-4xl font-bold text-on-background mb-4">按类目浏览</h2>
-<div class="w-20 h-1 bg-primary mx-auto mb-6"></div>
-<p class="text-on-surface-variant max-w-xl mx-auto font-body">本期档案收录 26 个海南本地物种，横跨飞鸟、家畜、鱼虾、草木与海藻，勾勒农田与海岸的生命图谱。</p>
-</div>
-<div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-<div class="group bg-white archival-border p-8 text-center">
-<div class="w-16 h-16 rounded-full bg-surface-container mx-auto flex items-center justify-center mb-6"><span class="material-symbols-outlined text-primary">flutter_dash</span></div>
-<h5 class="text-lg font-bold text-on-background mb-2">鸟纲 Birds</h5>
-<p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest">5 种 · 蜂虎/苍鹭/白鹭/池鹭/燕</p>
-</div>
-<div class="group bg-white archival-border p-8 text-center">
-<div class="w-16 h-16 rounded-full bg-surface-container mx-auto flex items-center justify-center mb-6"><span class="material-symbols-outlined text-primary">pets</span></div>
-<h5 class="text-lg font-bold text-on-background mb-2">哺乳纲 Mammals</h5>
-<p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest">2 种 · 水牛 / 黑山羊</p>
-</div>
-<div class="group bg-white archival-border p-8 text-center">
-<div class="w-16 h-16 rounded-full bg-surface-container mx-auto flex items-center justify-center mb-6"><span class="material-symbols-outlined text-primary">set_meal</span></div>
-<h5 class="text-lg font-bold text-on-background mb-2">鱼虾水产 Aquatic</h5>
-<p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest">2 种 · 黑虎虾 / 罗非鱼</p>
-</div>
-<div class="group bg-white archival-border p-8 text-center">
-<div class="w-16 h-16 rounded-full bg-surface-container mx-auto flex items-center justify-center mb-6"><span class="material-symbols-outlined text-primary">grass</span></div>
-<h5 class="text-lg font-bold text-on-background mb-2">植物 Plants</h5>
-<p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest">12 种 · 苦楝/厚藤/含羞草 等</p>
-</div>
-<div class="group bg-white archival-border p-8 text-center">
-<div class="w-16 h-16 rounded-full bg-surface-container mx-auto flex items-center justify-center mb-6"><span class="material-symbols-outlined text-primary">waves</span></div>
-<h5 class="text-lg font-bold text-on-background mb-2">海藻 Algae</h5>
-<p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest">3 种 · 江蓠 / 多管藻 / 麒麟菜</p>
-</div>
-<div class="group bg-white archival-border p-8 text-center">
-<div class="w-16 h-16 rounded-full bg-surface-container mx-auto flex items-center justify-center mb-6"><span class="material-symbols-outlined text-primary">bug_report</span></div>
-<h5 class="text-lg font-bold text-on-background mb-2">爬行纲 Reptiles</h5>
-<p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest">2 种 · 雷公马 / 石龙子</p>
-</div>
-<div class="group bg-white archival-border p-8 text-center">
-<div class="w-16 h-16 rounded-full bg-surface-container mx-auto flex items-center justify-center mb-6"><span class="material-symbols-outlined text-primary">eco</span></div>
-<h5 class="text-lg font-bold text-on-background mb-2">生境 Habitat</h5>
-<p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest">农田 · 湿地 · 海岸</p>
-</div>
-<a class="group bg-primary archival-border p-8 text-center flex flex-col justify-center items-center hover:bg-primary-container transition-all" href="#species-grid">
-<span class="material-symbols-outlined text-white mb-2 text-3xl">explore</span>
-<p class="font-label text-xs text-white uppercase font-bold tracking-[0.2em]">查看全部 26 种</p>
-</a>
-</div>
-</div>
-</section>
-<!-- Ecological Web -->
-<section class="py-24 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
-<div class="bg-white border border-outline-variant p-8 md:p-20 relative overflow-hidden">
-<div class="absolute inset-0 opacity-[0.025] pointer-events-none" style="background-image: radial-gradient(#1b1c1d 1px, transparent 1px); background-size: 32px 32px;"></div>
-<div class="relative z-10 max-w-3xl">
-<span class="font-label text-xs text-tertiary uppercase tracking-[0.4em] mb-6 block font-bold">Ecological Web · 生命网络</span>
-<h2 class="text-3xl md:text-5xl font-bold text-on-background mb-8">一片土地，环环相扣</h2>
-<p class="text-lg text-on-surface-variant mb-6 font-body leading-relaxed">这些物种并非孤立存在。海岸的<span class="font-bold text-primary">江蓠与多管藻</span>作为初级生产者，养育着<span class="font-bold text-primary">黑虎虾</span>等河口生物；水田与池塘里的<span class="font-bold text-primary">罗非鱼</span>，又成为<span class="font-bold text-primary">苍鹭、白鹭、池鹭</span>的食物。</p>
-<p class="text-lg text-on-surface-variant mb-6 font-body leading-relaxed"><span class="font-bold text-primary">蜂虎与家燕</span>在空中清除农田飞虫，<span class="font-bold text-primary">雷公马</span>在林缘捕食爬虫害虫；<span class="font-bold text-primary">水牛与黑山羊</span>以耕作和采食维持着田地与坡地的结构，粪肥回田滋养草木。</p>
-<p class="text-lg text-on-surface-variant mb-6 font-body leading-relaxed">海岸线上，<span class="font-bold text-primary">木麻黄与厚藤</span>固沙防风、缚住流动的沙丘，<span class="font-bold text-primary">苦郎树</span>守在红树林缘耐住盐雾；浅海礁盘间，<span class="font-bold text-primary">麒麟菜</span>与江蓠一同固碳净水。</p>
-<p class="text-lg text-on-surface-variant mb-6 font-body leading-relaxed">田边荒地里，<span class="font-bold text-primary">狗牙根</span>护土、<span class="font-bold text-primary">含羞草</span>固氮，<span class="font-bold text-primary">马樱丹、鬼针草、龙葵、磨盘草与鸡屎藤</span>开花结实，为蜜蜂、蝴蝶与飞鸟提供蜜源与食物，也供养着<span class="font-bold text-primary">海南石龙子</span>等捕虫的爬行动物。</p>
-<p class="text-lg text-on-surface-variant font-body leading-relaxed"><span class="font-bold text-primary">苦楝与滴水观音</span>提供荫蔽与栖息，连接起飞鸟、昆虫与土壤——农田、湿地与海岸由此织成一张完整的生命之网。</p>
-</div>
-<span class="material-symbols-outlined absolute -right-10 -bottom-10 text-[220px] opacity-[0.04] text-on-surface-variant" style="font-variation-settings: 'FILL' 1;">hub</span>
-</div>
-</section>
-<!-- D3 Interactive Ecological Network -->
-<section class="py-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
-  <div class="text-center mb-8">
-    <span class="font-label text-xs text-tertiary tracking-[0.3em] uppercase mb-3 block font-bold">Living Web · 生命关系网</span>
-    <h2 class="text-2xl md:text-3xl font-bold text-on-background mb-3">共生关系图谱</h2>
-    <p class="text-on-surface-variant max-w-2xl mx-auto text-sm font-body leading-relaxed">
-      下方是这片土地上的物种共生关系网。每个圆点是一个物种或栖境节点，连线代表食物链、栖息或互利关系——拖动节点可重新排布，悬停可查看关联。
-      <span class="text-outline">Drag to rearrange · hover to highlight.</span>
-    </p>
-  </div>
-  <!-- Legend -->
-  <div class="flex flex-wrap justify-center gap-x-5 gap-y-2 mb-5 text-[11px] font-label text-on-surface-variant">
-    <span class="flex items-center gap-1.5"><i style="width:10px;height:10px;border-radius:50%;background:#4a90d9;display:inline-block"></i>鸟纲</span>
-    <span class="flex items-center gap-1.5"><i style="width:10px;height:10px;border-radius:50%;background:#c0753a;display:inline-block"></i>哺乳纲</span>
-    <span class="flex items-center gap-1.5"><i style="width:10px;height:10px;border-radius:50%;background:#8b7a2f;display:inline-block"></i>爬行纲</span>
-    <span class="flex items-center gap-1.5"><i style="width:10px;height:10px;border-radius:50%;background:#2a9d8f;display:inline-block"></i>水产</span>
-    <span class="flex items-center gap-1.5"><i style="width:10px;height:10px;border-radius:50%;background:#457b3b;display:inline-block"></i>植物</span>
-    <span class="flex items-center gap-1.5"><i style="width:10px;height:10px;border-radius:50%;background:#1a7a6e;display:inline-block"></i>海藻</span>
-    <span class="flex items-center gap-1.5"><i style="width:10px;height:10px;border-radius:50%;background:#888;display:inline-block"></i>栖境</span>
-    <span class="text-outline-variant mx-2">·</span>
-    <span class="flex items-center gap-1.5"><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#e07040" stroke-width="2"/></svg>食物链</span>
-    <span class="flex items-center gap-1.5"><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#4a9060" stroke-width="1.5" stroke-dasharray="4,2"/></svg>栖息</span>
-    <span class="flex items-center gap-1.5"><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#9060d0" stroke-width="2"/></svg>互利</span>
-  </div>
-  <div id="eco-net-wrap" style="width:100%;height:580px;border:1px solid #c3c6d5;border-radius:2px;background:#ffffff;overflow:hidden;position:relative;">
-    <svg id="eco-net" width="100%" height="100%"></svg>
-    <div id="eco-tip" style="position:absolute;pointer-events:none;display:none;background:rgba(27,28,29,0.92);color:#fff;padding:7px 11px;border-radius:4px;font-size:11px;font-family:'Inter',sans-serif;max-width:180px;line-height:1.6;z-index:10"></div>
-  </div>
-  <p class="text-[11px] text-on-surface-variant text-center mt-2">拖动节点重新排布 · 鼠标悬停高亮关联物种 · 滚轮缩放</p>
-</section>
-<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
-<script>
-(function(){
-  const typeColor={bird:"#4a90d9",mammal:"#c0753a",reptile:"#8b7a2f",aquatic:"#2a9d8f",plant:"#457b3b",algae:"#1a7a6e",habitat:"#9e9e9e"};
-  const linkColor={food:"#e07040",habitat:"#4a9060",mutualism:"#9060d0"};
-  const nodes=[
-    {id:"h1",name:"水田湿地",type:"habitat",r:18},{id:"h2",name:"海岸沙滩",type:"habitat",r:16},
-    {id:"h3",name:"珊瑚礁",type:"habitat",r:14},{id:"h4",name:"林缘灌丛",type:"habitat",r:16},
-    {id:"h5",name:"河口滩涂",type:"habitat",r:14},
-    {id:"b1",name:"栗喉蜂虎",type:"bird",r:11},{id:"b2",name:"苍鹭",type:"bird",r:11},
-    {id:"b3",name:"白鹭",type:"bird",r:10},{id:"b4",name:"池鹭",type:"bird",r:10},
-    {id:"b5",name:"家燕",type:"bird",r:10},
-    {id:"m1",name:"水牛",type:"mammal",r:12},{id:"m2",name:"黑山羊",type:"mammal",r:10},
-    {id:"r1",name:"雷公马",type:"reptile",r:9},{id:"r2",name:"石龙子",type:"reptile",r:9},
-    {id:"a1",name:"黑虎虾",type:"aquatic",r:10},{id:"a2",name:"罗非鱼",type:"aquatic",r:11},
-    {id:"g1",name:"江蓠",type:"algae",r:10},{id:"g2",name:"多管藻",type:"algae",r:9},
-    {id:"g3",name:"麒麟菜",type:"algae",r:9},
-    {id:"p1",name:"厚藤",type:"plant",r:9},{id:"p2",name:"木麻黄",type:"plant",r:10},
-    {id:"p3",name:"苦郎树",type:"plant",r:9},{id:"p4",name:"苦楝",type:"plant",r:10},
-    {id:"p5",name:"含羞草",type:"plant",r:8},{id:"p6",name:"狗牙根",type:"plant",r:8},
-    {id:"p7",name:"马樱丹",type:"plant",r:9},{id:"p8",name:"滴水观音",type:"plant",r:8},
-    {id:"p9",name:"鸡屎藤",type:"plant",r:8},{id:"p10",name:"鬼针草",type:"plant",r:8},
-    {id:"p11",name:"龙葵",type:"plant",r:8},{id:"p12",name:"磨盘草",type:"plant",r:8}
-  ];
-  const links=[
-    {source:"g1",target:"a1",type:"food",label:"饵料"},{source:"g2",target:"a1",type:"food",label:"饵料"},
-    {source:"a2",target:"b2",type:"food",label:"被捕食"},{source:"a2",target:"b3",type:"food",label:"被捕食"},
-    {source:"a2",target:"b4",type:"food",label:"被捕食"},
-    {source:"g1",target:"h5",type:"habitat",label:"固碳"},{source:"g3",target:"h3",type:"habitat",label:"栖息"},
-    {source:"g2",target:"h5",type:"habitat",label:"附生"},{source:"a1",target:"h5",type:"habitat",label:"育幼"},
-    {source:"a2",target:"h1",type:"habitat",label:"栖息"},{source:"b1",target:"h2",type:"habitat",label:"筑巢"},
-    {source:"b2",target:"h1",type:"habitat",label:"觅食"},{source:"b3",target:"h1",type:"habitat",label:"觅食"},
-    {source:"b4",target:"h1",type:"habitat",label:"觅食"},{source:"b5",target:"h4",type:"habitat",label:"屋檐筑巢"},
-    {source:"p1",target:"h2",type:"habitat",label:"固沙"},{source:"p2",target:"h2",type:"habitat",label:"防风"},
-    {source:"p3",target:"h5",type:"habitat",label:"护岸"},{source:"p8",target:"h4",type:"habitat",label:"林下地被"},
-    {source:"p9",target:"h4",type:"habitat",label:"攀援"},{source:"p7",target:"h4",type:"habitat",label:"蜜源"},
-    {source:"p11",target:"h4",type:"habitat",label:"野草"},{source:"r1",target:"h4",type:"habitat",label:"树木栖息"},
-    {source:"r2",target:"h4",type:"habitat",label:"草丛"},{source:"m2",target:"h4",type:"habitat",label:"坡地采食"},
-    {source:"p4",target:"h4",type:"habitat",label:"田边乔木"},{source:"p10",target:"h1",type:"habitat",label:"蜜源"},
-    {source:"p12",target:"h4",type:"habitat",label:"荒地"},
-    {source:"m1",target:"h1",type:"mutualism",label:"耕作维护"},{source:"m1",target:"b3",type:"mutualism",label:"惊起昆虫"},
-    {source:"p5",target:"h1",type:"mutualism",label:"固氮"},{source:"p6",target:"h1",type:"mutualism",label:"护坡"},
-    {source:"b1",target:"h1",type:"mutualism",label:"捕虫护田"},{source:"b5",target:"h1",type:"mutualism",label:"捕虫护田"},
-    {source:"p4",target:"b2",type:"mutualism",label:"提供巢址"},{source:"p7",target:"b1",type:"mutualism",label:"蜜源昆虫"},
-    {source:"r1",target:"h1",type:"mutualism",label:"捕食害虫"},{source:"r2",target:"h1",type:"mutualism",label:"捕食害虫"},
-    {source:"p2",target:"h1",type:"mutualism",label:"防风护田"}
-  ];
-  const wrap=document.getElementById('eco-net-wrap');
-  const W=wrap.clientWidth||900, H=580;
-  const svg=d3.select('#eco-net').attr('viewBox',`0 0 ${W} ${H}`);
-  const tip=document.getElementById('eco-tip');
-  // Defs: arrowheads per link type
-  const defs=svg.append('defs');
-  ['food','habitat','mutualism'].forEach(t=>{
-    defs.append('marker').attr('id','arr-'+t).attr('viewBox','0 -4 8 8')
-      .attr('refX',22).attr('refY',0).attr('markerWidth',6).attr('markerHeight',6).attr('orient','auto')
-      .append('path').attr('d','M0,-4L8,0L0,4').attr('fill',linkColor[t]);
-  });
-  const sim=d3.forceSimulation(nodes)
-    .force('link',d3.forceLink(links).id(d=>d.id).distance(d=>d.source.type==='habitat'||d.target.type==='habitat'?95:65).strength(0.4))
-    .force('charge',d3.forceManyBody().strength(-220))
-    .force('center',d3.forceCenter(W/2,H/2))
-    .force('collision',d3.forceCollide().radius(d=>d.r+20))
-    .force('x',d3.forceX(W/2).strength(0.02))
-    .force('y',d3.forceY(H/2).strength(0.02));
-  const g=svg.append('g');
-  svg.call(d3.zoom().scaleExtent([0.35,2.5]).on('zoom',e=>g.attr('transform',e.transform)));
-  const linkEl=g.append('g').selectAll('line').data(links).join('line')
-    .attr('stroke',d=>linkColor[d.type]).attr('stroke-width',d=>d.type==='food'?2:1.5)
-    .attr('stroke-opacity',0.6).attr('stroke-dasharray',d=>d.type==='habitat'?'5,3':null)
-    .attr('marker-end',d=>'url(#arr-'+d.type+')');
-  const nodeEl=g.append('g').selectAll('g').data(nodes).join('g').attr('cursor','grab')
-    .call(d3.drag()
-      .on('start',(e,d)=>{if(!e.active)sim.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y;})
-      .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y;})
-      .on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}));
-  nodeEl.append('circle').attr('r',d=>d.r).attr('fill',d=>typeColor[d.type]).attr('stroke','#fff').attr('stroke-width',2.5).attr('opacity',0.92);
-  nodeEl.append('text').attr('text-anchor','middle').attr('dy','0.35em')
-    .attr('font-size',d=>d.type==='habitat'?10:9).attr('font-family','Noto Serif,Inter,sans-serif')
-    .attr('fill','#fff').attr('font-weight',d=>d.type==='habitat'?'600':'400').attr('pointer-events','none')
-    .text(d=>d.name.length>4?d.name.slice(0,4):d.name);
-  nodeEl.append('text').attr('text-anchor','middle').attr('dy',d=>d.r+13)
-    .attr('font-size',9).attr('font-family','Inter,sans-serif').attr('fill','#434653').attr('pointer-events','none')
-    .text(d=>d.name.length>4?d.name:'');
-  nodeEl.on('mouseenter',(e,d)=>{
-    const conn=new Set([d.id]);
-    links.forEach(l=>{if(l.source.id===d.id||l.target.id===d.id){conn.add(l.source.id);conn.add(l.target.id);}});
-    nodeEl.attr('opacity',n=>conn.has(n.id)?1:0.1);
-    linkEl.attr('opacity',l=>(l.source.id===d.id||l.target.id===d.id)?1:0.04);
-    const rel=[...conn].filter(id=>id!==d.id).map(id=>nodes.find(n=>n.id===id)?.name).filter(Boolean).join('、');
-    tip.innerHTML='<strong>'+d.name+'</strong><br><span style="opacity:.75">'+( rel||'无直接关联')+'</span>';
-    tip.style.display='block';
-  }).on('mousemove',e=>{
-    const rc=wrap.getBoundingClientRect();
-    let x=e.clientX-rc.left+14,y=e.clientY-rc.top-14;
-    if(x+190>W)x-=195;
-    tip.style.left=x+'px';tip.style.top=y+'px';
-  }).on('mouseleave',()=>{
-    nodeEl.attr('opacity',1);linkEl.attr('opacity',0.6);tip.style.display='none';
-  });
-  sim.on('tick',()=>{
-    linkEl.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
-    nodeEl.attr('transform',d=>{
-      d.x=Math.max(d.r+2,Math.min(W-d.r-2,d.x));
-      d.y=Math.max(d.r+2,Math.min(H-d.r-2,d.y));
-      return `translate(${d.x},${d.y})`;
-    });
-  });
-  window.addEventListener('resize',()=>{
-    const nW=wrap.clientWidth;
-    svg.attr('viewBox',`0 0 ${nW} ${H}`);
-    sim.force('center',d3.forceCenter(nW/2,H/2)).alpha(0.3).restart();
-  });
-})();
-</script>
-<!-- Search Archive -->
-<section class="relative py-24 px-margin-mobile md:px-margin-desktop bg-surface-container-low border-t border-outline-variant">
-<div class="max-w-container-max mx-auto relative z-10 text-center">
-<span class="font-label text-xs text-tertiary tracking-widest uppercase mb-3 block font-bold">Archive Search</span>
-<h2 class="text-3xl md:text-4xl font-bold text-on-background mb-8">检索物种档案</h2>
-<div class="relative max-w-3xl mx-auto">
-<input id="species-search" class="w-full h-16 pl-14 pr-32 rounded-none border-none bg-white ring-1 ring-outline-variant focus:ring-2 focus:ring-primary font-body transition-all" placeholder="搜索物种名、学名或生境…" type="text"/>
-<span class="material-symbols-outlined absolute left-5 top-1/2 -translate-y-1/2 text-primary text-2xl">search</span>
-</div>
-<div class="mt-8 flex flex-wrap justify-center gap-3">
-<span class="font-label text-sm text-on-surface-variant py-2">热门搜索：</span>
-<a class="search-tag bg-surface-container-highest px-4 py-1 rounded font-label text-xs text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer">蜂虎</a>
-<a class="search-tag bg-surface-container-highest px-4 py-1 rounded font-label text-xs text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer">白鹭</a>
-<a class="search-tag bg-surface-container-highest px-4 py-1 rounded font-label text-xs text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer">水牛</a>
-<a class="search-tag bg-surface-container-highest px-4 py-1 rounded font-label text-xs text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer">罗非鱼</a>
-<a class="search-tag bg-surface-container-highest px-4 py-1 rounded font-label text-xs text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer">江蓠</a>
-<a class="search-tag bg-surface-container-highest px-4 py-1 rounded font-label text-xs text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer">含羞草</a>
-<a class="search-tag bg-surface-container-highest px-4 py-1 rounded font-label text-xs text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer">厚藤</a>
-</div>
-</div>
-</section>
-</main>
-<!-- Lightbox -->
-<div id="lightbox" class="fixed inset-0 z-[60] bg-black/90 items-center justify-center" role="dialog" aria-modal="true" aria-label="物种图片放大查看">
-<button id="lb-close" class="absolute top-4 right-4 text-white/80 hover:text-white p-2 z-10" aria-label="关闭"><span class="material-symbols-outlined text-4xl">close</span></button>
-<button id="lb-prev" class="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 text-white/70 hover:text-white p-2 z-10" aria-label="上一张"><span class="material-symbols-outlined text-5xl">chevron_left</span></button>
-<button id="lb-next" class="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 text-white/70 hover:text-white p-2 z-10" aria-label="下一张"><span class="material-symbols-outlined text-5xl">chevron_right</span></button>
-<figure class="flex flex-col items-center gap-4 px-6 pointer-events-none">
-<img id="lb-img" class="max-h-[80vh] max-w-[92vw] object-contain shadow-2xl" alt=""/>
-<figcaption id="lb-cap" class="text-center text-white/90 font-body text-sm max-w-2xl"></figcaption>
-</figure>
-</div>
-<script>
-    // Wikipedia Special:Redirect/file properly serves thumbnails with CORS support
-    // Format: /w/index.php?title=Special:Redirect/file/<filename>&width=<w>
-    const FP_BASE = "https://en.wikipedia.org/w/index.php?title=Special:Redirect/file/";
-    function wikiImg(filename, width) {
-        return FP_BASE + encodeURIComponent(filename.replace(/ /g, '_')) + "&width=" + width;
-    }
-    const species = [
-        {cn:"栗喉蜂虎", sci:"Merops philippinus", en:"Blue-tailed Bee-eater", fam:"蜂虎科 Meropidae", tag:"鸟纲",
-         files:["Blue-tailed_bee-eater_(Merops_philippinus).jpg","Blue-tailed bee-eater (Merops philippinus) Yala.jpg","Blue tailed bee eater with catch.jpg"],
-         desc:"海南夏候鸟中最艳丽的一员，喉部栗红、体羽翠绿。常成群在沙质崖壁掘洞筑巢，于空中灵巧追捕蜻蜓、蜜蜂等飞虫。",
-         data:[["分布","沿海沙地 · 农田边"],["食性","空中捕食昆虫"],["居留","夏候鸟"]]},
-        {cn:"苍鹭", sci:"Ardea cinerea", en:"Grey Heron", fam:"鹭科 Ardeidae", tag:"鸟纲",
-         files:["Graureiher_Ardea_cinerea-4883.jpg","Ardea cinerea (Grey heron) eating fish.jpg","Ardea cinerea Luc Viatour.jpg"],
-         desc:"体型高大的灰色涉禽，常单脚伫立于水田、鱼塘边，颈缩成S形静候猎物。以鱼、蛙、甲壳类为食，是湿地健康的指示物种。",
-         data:[["分布","水田 · 鱼塘 · 红树林"],["食性","鱼 · 蛙 · 虾"],["居留","留鸟 / 冬候鸟"]]},
-        {cn:"白鹭（小白鹭）", sci:"Egretta garzetta", en:"Little Egret", fam:"鹭科 Ardeidae", tag:"鸟纲",
-         files:["Egretta_garzetta_(Little_Egret)_Kuntul_kecil.jpg","Little egret (Egretta garzetta) in flight.jpg","Egretta garzetta, Keitakuen, Osaka II.jpg"],
-         desc:"通体雪白、黑喙黄趾的小型鹭，繁殖期枕部生出两条飘逸蓑羽。常随水牛与农人活动，啄食被惊起的小鱼小虫。",
-         data:[["分布","稻田 · 滩涂"],["食性","小鱼 · 昆虫"],["习性","集群营巢"]]},
-        {cn:"池鹭", sci:"Ardeola bacchus", en:"Chinese Pond Heron", fam:"鹭科 Ardeidae", tag:"鸟纲",
-         files:["Ardeola_bacchus,_Chinese_pond_heron_-_Kaeng_Krachan_National_Park_(16253453790).jpg","Chinese Pond Heron in Summer.jpg","Ardeola bacchus winter plumage - Laem Phak Bia.jpg"],
-         desc:"繁殖期头颈栗红、背披深蓝蓑羽，停立时一身朴素，飞起时雪白双翼骤然展开，宛若“变装”。常于稻田、池塘浅水捕食。",
-         data:[["分布","池塘 · 稻田"],["食性","昆虫 · 鱼虾"],["居留","夏候鸟 / 留鸟"]]},
-        {cn:"家燕", sci:"Hirundo rustica", en:"Barn Swallow", fam:"燕科 Hirundinidae", tag:"鸟纲",
-         files:["Hirundo_rustica_14105.JPG","Barn_swallow_(Hirundo_rustica_rustica).jpg","Barn_swallow_in_flight.jpg"],
-         desc:"蓝黑色背、叉形长尾，喜在农舍屋檐下以泥和草筑碗状巢。终日在田野上空疾飞掠食蚊蝇，是与人类农耕最亲近的益鸟。",
-         data:[["分布","村舍 · 农田"],["食性","飞行昆虫"],["居留","夏候鸟"]]},
-        {cn:"斑节对虾（黑虎虾）", sci:"Penaeus monodon", en:"Giant Tiger Prawn", fam:"对虾科 Penaeidae", tag:"甲壳",
-         files:["CSIRO_ScienceImage_2992_The_Giant_Tiger_Prawn.jpg","Giant_Tiger_Prawns.jpg","Black_tiger_and_white_banana_prawns.jpg"],
-         desc:"体表具黑褐与浅色相间的虎纹斑节，是世界最大的对虾之一，可长达三十余厘米。海南沿海重要养殖与河口物种，幼体依赖红树林与河口育肥。",
-         data:[["分布","河口 · 海水养殖塘"],["食性","杂食底栖"],["价值","重要水产"]]},
-        {cn:"江蓠", sci:"Gracilaria sp.", en:"Gracilaria", fam:"江蓠科 Gracilariaceae", tag:"藻类",
-         files:["Red_algae_(Gracilaria_sp.)_(48737220543).jpg","Gracilaria sp.jpg","Gracilaria2.JPG"],
-         desc:"暗红至紫褐色的丛生海藻，是提取琼脂（寒天）的主要原料，也是鲍鱼等海产的天然饵料。在海南近岸滩涂广泛分布，兼具固碳与净水功能。",
-         data:[["分布","近岸滩涂"],["用途","琼脂 · 饵料"],["生态","固碳净水"]]},
-        {cn:"滴水观音（海芋）", sci:"Alocasia odora", en:"Giant Taro", fam:"天南星科 Araceae", tag:"植物",
-         files:["Alocasia_odora_(3).JPG","Alocasia odora in China.jpg","Alocasia odora 02.jpg"],
-         desc:"叶片宽大如盾、湿润时叶尖滴水而得名。喜生于林下沟谷阴湿处，全株含草酸钙针晶，汁液有毒不可误食，常作林缘地被与景观。",
-         data:[["生境","林下 · 沟谷"],["特征","大叶滴水"],["提示","全株有毒"]]},
-        {cn:"苦楝", sci:"Melia azedarach", en:"Chinaberry", fam:"楝科 Meliaceae", tag:"植物",
-         files:["Melia_azedarach_flower.JPG","Melia azedarach in China.jpg","Melia azedarach in fiore.jpg"],
-         desc:"海南乡野常见的落叶乔木，春季开淡紫色芳香小花，秋结黄色核果。木材轻软可制家具，叶与果实自古用作天然驱虫剂，是农田林网的乡土树种。",
-         data:[["分布","村旁 · 田边"],["花期","春季淡紫"],["用途","木材 · 驱虫"]]},
-        {cn:"水牛", sci:"Bubalus bubalis", en:"Water Buffalo", fam:"牛科 Bovidae", tag:"哺乳纲",
-         files:["Bubalus_bubalis_(water_buffalo)_bathing_in_a_rust-colored_pond_and_looking_at_viewer,_head_above_water,_Don_Det,_Laos.jpg","Asian water buffalo (Bubalus bubalis) with cattle egret.jpg","Water buffalo (Bubalus bubalis).jpg"],
-         desc:"海南传统稻作不可或缺的役畜，喜泡水降温、以粗草为食。耕作与踩踏维持水田结构，粪便回田肥土，是农田生态循环的关键一环。",
-         data:[["用途","耕作役用"],["食性","草食"],["习性","喜水泥浴"]]},
-        {cn:"黑山羊", sci:"Capra hircus", en:"Black Goat", fam:"牛科 Bovidae", tag:"哺乳纲",
-         files:["Black_Bengal_Goat_00812.JPG","Black goat (Capra aegagrus hircus) at Las Guevaras, Margarita.jpg","Gorges du Verdon Goat-Rove-black 0253.jpg"],
-         desc:"海南本地适应力强的家养山羊，毛色乌黑、体型紧凑，擅在坡地与灌丛间采食杂草嫩枝。是当地重要的肉用畜种，也帮助控制林下杂草。",
-         data:[["用途","肉用"],["食性","灌丛杂草"],["特点","耐热耐粗"]]},
-        {cn:"雷公马（变色树蜥）", sci:"Calotes versicolor", en:"Oriental Garden Lizard", fam:"鬣蜥科 Agamidae", tag:"爬行纲",
-         files:["Oriental_Garden_Lizard_-_Calotes_versicolor.jpg","Oriental garden lizard (Calotes versicolor) in a mango tree in Laos.jpg","Calotes versicolor (Oriental garden lizard).jpg"],
-         desc:"海南俗称“雷公马”的树栖蜥蜴，繁殖期雄性头颈转为鲜红。善攀爬捕食昆虫，能随情绪与环境变换体色，是农田与林缘的天然害虫控制者。",
-         data:[["生境","树木 · 灌丛"],["食性","昆虫"],["特征","雄性变红"]]},
-        {cn:"罗非鱼", sci:"Oreochromis sp.", en:"Tilapia", fam:"丽鱼科 Cichlidae", tag:"鱼类",
-         files:["Oreochromis-niloticus-Nairobi.JPG","Oreochromis niloticus.jpg","Oreochromis niloticus at Kanchanaburi market.jpg"],
-         desc:"原产非洲、现广泛养殖的淡水鱼，适应力极强，耐低氧与咸淡水，亲鱼口孵护幼。海南池塘养殖的主力品种之一；逃逸个体也可能影响本地水域生态。",
-         data:[["分布","池塘 · 河流"],["食性","杂食"],["价值","主要养殖鱼"]]},
-        {cn:"多管藻", sci:"Polysiphonia sp.", en:"Polysiphonia", fam:"松节藻科 Rhodomelaceae", tag:"藻类",
-         files:["Polysiphonia_cystocarp_WM.jpg","Polysiphonia paniculata.jpg","Polysiphonia urceolata Helgoland.JPG"],
-         desc:"由多列管状细胞组成的丝状红藻，常附生于其他海藻或礁石上。是潮间带的初级生产者与小型海洋生物的栖息微环境，也是研究红藻生活史的经典材料。",
-         data:[["生境","潮间带附生"],["形态","丝状多列"],["角色","初级生产者"]]},
-        {cn:"麒麟菜", sci:"Eucheuma sp.", en:"Eucheuma", fam:"红翎菜科 Solieriaceae", tag:"藻类",
-         files:["Eucheuma_farming,_Philippines_(5211726476).jpg","Kappaphycus_alvarezii.jpg","Aquakulturen_Rotalgen_Sansibar_1.jpg"],
-         desc:"生于热带珊瑚礁浅海的肉质红藻，体多分枝、富含卡拉胶（角叉菜胶）。是海南与南海岛礁重要的经济海藻，可食用、提胶，也为礁区小生物提供栖息微环境。",
-         data:[["生境","珊瑚礁浅海"],["用途","卡拉胶 · 食用"],["分布","南海岛礁"]]},
-        {cn:"苦郎树", sci:"Clerodendrum inerme", en:"Glory Bower", fam:"唇形科 Lamiaceae", tag:"植物",
-         files:["Clerodendrum_inerme_00627.jpg","Starr_010424-0016_Clerodendrum_inerme.jpg","Starr_010424-0020_Clerodendrum_inerme.jpg"],
-         desc:"海岸与红树林缘常见的半蔓性灌木，耐盐抗风。夏季开白色筒状花，紫红色花蕊细长外伸，可作海边绿篱与固土植物，枝叶亦入传统草药。",
-         data:[["生境","海岸 · 红树林缘"],["花色","白花紫蕊"],["用途","绿篱 · 固土"]]},
-        {cn:"马樱丹（五色梅）", sci:"Lantana camara", en:"Lantana", fam:"马鞭草科 Verbenaceae", tag:"植物",
-         files:["Lantana camara.jpg","Lantana camara1.jpg","Lantana camara flowers.jpg"],
-         desc:"又名五色梅，花序由黄转橙红、五彩相间。原产美洲、现已逸为热带常见入侵灌木，蜜源招蝶引鸟，但全株对牲畜有毒，需在田边适度控制。",
-         data:[["生境","荒地 · 路边"],["特点","花色多变 · 蜜源"],["提示","入侵 · 牲畜忌食"]]},
-        {cn:"狗牙根", sci:"Cynodon dactylon", en:"Bermuda Grass", fam:"禾本科 Poaceae", tag:"植物",
-         files:["Cynodon dactylon.jpg","Cynodon dactylon2.jpg","Cynodon dactylon (3).jpg"],
-         desc:"匍匐蔓生的多年生草，茎节着地生根，铺成致密草毯。既是优良的水土保持与护坡草种，也是耐践踏的牧草与草坪草，在田埂河岸随处可见。",
-         data:[["生境","田埂 · 河岸 · 荒地"],["作用","固土护坡"],["用途","牧草 · 草坪"]]},
-        {cn:"厚藤（马鞍藤）", sci:"Ipomoea pes-caprae", en:"Beach Morning Glory", fam:"旋花科 Convolvulaceae", tag:"植物",
-         files:["Ipomoea pes-caprae.jpg","Ipomoea pes-caprae flower.jpg","Ipomoea pes-caprae (Beach Morning Glory) W IMG 2945.jpg"],
-         desc:"又名马鞍藤，海滨沙滩上的先锋蔓草。叶端凹裂形似羊蹄，开淡紫红色漏斗状花，长匍匐茎牢牢缚住流沙，是海岸固沙与防侵蚀的功臣。",
-         data:[["生境","海岸沙滩"],["作用","固沙先锋"],["花型","紫红漏斗"]]},
-        {cn:"木麻黄", sci:"Casuarina equisetifolia", en:"Beach She-oak", fam:"木麻黄科 Casuarinaceae", tag:"植物",
-         files:["Casuarina equisetifolia.jpg","Casuarina equisetifolia Bois de fer.jpg","Casuarina equisetifolia foliage.jpg"],
-         desc:"海南沿海防护林的当家树种，枝条细如松针、迎风沙而立。根部与弗兰克氏菌共生固氮、改良贫瘠沙土，成排栽植形成抵御台风海雾的绿色屏障。",
-         data:[["生境","海岸防护林"],["特长","固氮 · 防风"],["树形","针状枝条"]]},
-        {cn:"磨盘草", sci:"Abutilon indicum", en:"Indian Mallow", fam:"锦葵科 Malvaceae", tag:"植物",
-         files:["Abutilon indicum.jpg","Abutilon indicum (Indian Mallow) W IMG 2925.jpg","Abutilon indicum flower.jpg"],
-         desc:"直立的草本或亚灌木，全株被柔毛，开黄色花。果实圆盘状如石磨而得名，常见于村旁荒地与路边，叶、根自古入药，是乡野常见的草药植物。",
-         data:[["生境","荒地 · 路边"],["特征","果如磨盘"],["用途","传统草药"]]},
-        {cn:"含羞草", sci:"Mimosa pudica", en:"Sensitive Plant", fam:"豆科 Fabaceae", tag:"植物",
-         files:["Mimosa pudica.jpg","Mimosa pudica flower.jpg","Mimosa pudica leaves.jpg"],
-         desc:"以一触即闭的羽叶闻名，受惊扰时小叶迅速合拢、叶柄下垂。开粉红绒球状花，根部固氮肥土；茎具细刺，原产热带美洲，今为田野路边常见小草。",
-         data:[["生境","荒地 · 路边"],["绝活","触叶闭合"],["特点","固氮 · 有刺"]]},
-        {cn:"鸡屎藤", sci:"Paederia foetida", en:"Skunk Vine", fam:"茜草科 Rubiaceae", tag:"植物",
-         files:["Paederia foetida.jpg","Paederia foetida (Skunk vine) W IMG 6940.jpg","Paederia foetida flowers.jpg"],
-         desc:"揉碎叶片散发特殊臭味而得名的缠绕藤本，攀附于林缘灌丛。海南人取其嫩叶制“鸡屎藤粑”等风味小吃，全株亦为常用草药，是兼具食用与药用的乡土藤蔓。",
-         data:[["生境","林缘 · 灌丛"],["风味","制粑 · 入药"],["习性","缠绕攀援"]]},
-        {cn:"鬼针草", sci:"Bidens pilosa", en:"Beggarticks", fam:"菊科 Asteraceae", tag:"植物",
-         files:["Bidens pilosa.jpg","Bidens pilosa flower.jpg","Starr 070313-5645 Bidens pilosa.jpg"],
-         desc:"田野路边最常见的杂草之一，白色舌状花配黄色花心。瘦果顶端具倒刺，借衣物与兽毛四处“搭车”传播；嫩茎叶可食、全草入药，亦是蜜蜂的重要蜜源。",
-         data:[["生境","荒地 · 路边"],["传播","果带倒刺粘附"],["用途","野菜 · 蜜源"]]},
-        {cn:"龙葵", sci:"Solanum nigrum", en:"Black Nightshade", fam:"茄科 Solanaceae", tag:"植物",
-         files:["Solanum nigrum 002.jpg","Solanum nigrum.jpg","Solanum nigrum berries.jpg"],
-         desc:"田边荒地常见的一年生草本，开白色小花、结球形浆果熟时乌黑。嫩叶焯熟可作野菜，但未熟浆果与绿色部分含龙葵碱，不可生食，是需辨识的两面性野草。",
-         data:[["生境","田边 · 荒地"],["果实","熟果乌黑"],["提示","生果有毒"]]},
-        {cn:"海南石龙子", sci:"Plestiodon chinensis", en:"Chinese Skink", fam:"石龙子科 Scincidae", tag:"爬行纲",
-         files:["Plestiodon_chinensis_60640705.jpg","Eumeces_elegans.jpg","Scincella_lateralis.jpg"],
-         desc:"体表光滑发亮的地栖蜥蜴，幼体常带蓝尾与纵纹。喜在林缘、草丛与石缝间穿行晒太阳，以昆虫、蠕虫为食，与雷公马同为农田林缘的天然除虫者。",
-         data:[["生境","林缘 · 草丛 · 石缝"],["食性","昆虫 · 蠕虫"],["特征","鳞片光滑"]]}
-    ];
-
-    function thumbStrip(s){
-        if (s.files.length < 2) return "";
-        const t = s.files.map((f,j) =>
-            `<button type="button" class="gallery-thumb photo-frame flex-1 h-14${j===0?' is-active':''}" data-idx="${j}" aria-label="查看 ${s.cn} 第 ${j+1} 张">
-                <img alt="" loading="lazy" onerror="this.style.display='none'" src="${wikiImg(f,240)}"/>
-            </button>`).join("");
-        return `<div class="gallery-thumbs flex gap-1.5 p-1.5 bg-surface-container-low">${t}</div>`;
-    }
-    function card(s, sp){
-        const rows = s.data.map(d =>
-            `<div class="flex justify-between border-b border-surface-container pb-1.5">
-                <span class="text-on-surface-variant font-label text-[10px] uppercase tracking-wide">${d[0]}</span>
-                <span class="text-primary font-bold text-xs text-right">${d[1]}</span>
-            </div>`).join("");
-        return `<div class="species-card group flex flex-col bg-white archival-border" data-sp="${sp}" data-key="${(s.cn+' '+s.sci+' '+s.en+' '+s.fam).toLowerCase()}">
-            <div class="gallery-main photo-frame h-64 cursor-zoom-in" data-cur="0" role="button" tabindex="0" aria-label="放大查看 ${s.cn} 图片">
-                <div class="photo-fallback"><span class="material-symbols-outlined text-3xl mb-1">photo_camera</span><span class="font-serif text-lg font-bold">${s.cn}</span></div>
-                <img alt="${s.cn} ${s.en}" loading="lazy" class="gallery-main-img transition-transform duration-700 group-hover:scale-105" onerror="this.style.display='none'" src="${wikiImg(s.files[0],800)}"/>
-                <div class="absolute top-4 right-4 z-10 bg-white px-3 py-1 text-[10px] font-label font-bold uppercase text-primary">${s.tag}</div>
-                <div class="absolute bottom-3 right-3 z-10 bg-black/55 text-white px-2 py-1 flex items-center gap-1 pointer-events-none">
-                    <span class="material-symbols-outlined text-sm">zoom_in</span>
-                    <span class="gallery-counter font-label text-[10px] font-bold">1/${s.files.length}</span>
-                </div>
-            </div>
-            ${thumbStrip(s)}
-            <div class="p-6 flex flex-col flex-1">
-                <h6 class="text-[10px] font-label text-tertiary uppercase font-bold tracking-[0.2em] mb-2">${s.fam}</h6>
-                <h3 class="text-xl font-bold text-on-background mb-1 group-hover:text-primary transition-colors">${s.cn}</h3>
-                <p class="text-xs italic text-on-surface-variant mb-3">${s.sci} · ${s.en}</p>
-                <p class="text-sm text-on-surface-variant leading-relaxed font-body mb-5">${s.desc}</p>
-                <div class="mt-auto pt-4 border-t border-outline-variant space-y-2">${rows}</div>
-            </div>
-        </div>`;
-    }
-
-    const grid = document.getElementById("species-cards");
-    grid.innerHTML = species.map(card).join("");
-
-    // Gallery + lightbox
-    const lb = document.getElementById("lightbox");
-    const lbImg = document.getElementById("lb-img");
-    const lbCap = document.getElementById("lb-cap");
-    let lbFiles = [], lbPos = 0, lbMeta = {};
-    function lbShow(){
-        lbImg.src = wikiImg(lbFiles[lbPos], 1400);
-        lbCap.innerHTML = `<span class="font-serif font-bold">${lbMeta.cn}</span> · <span class="italic">${lbMeta.sci}</span> &nbsp; <span class="text-white/50">${lbPos+1} / ${lbFiles.length}</span>`;
-    }
-    function lbOpen(sp, pos){
-        const s = species[sp]; if(!s) return;
-        lbFiles = s.files; lbPos = pos || 0; lbMeta = s;
-        lbShow(); lb.classList.add("open"); document.body.style.overflow = "hidden";
-    }
-    function lbClose(){ lb.classList.remove("open"); lbImg.src = ""; document.body.style.overflow = ""; }
-    function lbStep(d){ if(!lbFiles.length) return; lbPos = (lbPos + d + lbFiles.length) % lbFiles.length; lbShow(); }
-    document.getElementById("lb-close").addEventListener("click", lbClose);
-    document.getElementById("lb-prev").addEventListener("click", () => lbStep(-1));
-    document.getElementById("lb-next").addEventListener("click", () => lbStep(1));
-    lb.addEventListener("click", e => { if (e.target === lb) lbClose(); });
-    document.addEventListener("keydown", e => {
-        if (!lb.classList.contains("open")) return;
-        if (e.key === "Escape") lbClose();
-        else if (e.key === "ArrowLeft") lbStep(-1);
-        else if (e.key === "ArrowRight") lbStep(1);
-    });
-
-    function setMain(card, idx){
-        const sp = +card.dataset.sp, s = species[sp];
-        const main = card.querySelector(".gallery-main");
-        const img = card.querySelector(".gallery-main-img");
-        img.style.display = ""; img.src = wikiImg(s.files[idx], 800);
-        main.dataset.cur = idx;
-        card.querySelector(".gallery-counter").textContent = (idx+1) + "/" + s.files.length;
-        card.querySelectorAll(".gallery-thumb").forEach((t,j) => t.classList.toggle("is-active", j === idx));
-    }
-    grid.addEventListener("click", e => {
-        const thumb = e.target.closest(".gallery-thumb");
-        if (thumb) { setMain(thumb.closest(".species-card"), +thumb.dataset.idx); return; }
-        const main = e.target.closest(".gallery-main");
-        if (main) lbOpen(+main.closest(".species-card").dataset.sp, +(main.dataset.cur || 0));
-    });
-    grid.addEventListener("keydown", e => {
-        if (e.key !== "Enter" && e.key !== " ") return;
-        const main = e.target.closest(".gallery-main");
-        if (main) { e.preventDefault(); lbOpen(+main.closest(".species-card").dataset.sp, +(main.dataset.cur || 0)); }
-    });
-
-    // Search filter
-    const input = document.getElementById("species-search");
-    function applyFilter(q){
-        q = (q||"").trim().toLowerCase();
-        document.querySelectorAll(".species-card").forEach(el => {
-            el.style.display = (!q || el.dataset.key.includes(q)) ? "" : "none";
-        });
-    }
-    input.addEventListener("input", e => applyFilter(e.target.value));
-    document.querySelectorAll(".search-tag").forEach(t =>
-        t.addEventListener("click", () => { input.value = t.textContent; applyFilter(t.textContent);
-            document.getElementById("species-grid").scrollIntoView({behavior:"smooth"}); }));
-
-    // Reveal on scroll
-    document.addEventListener('DOMContentLoaded', () => {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('opacity-100', 'translate-y-0');
-                    entry.target.classList.remove('opacity-0', 'translate-y-10');
-                }
-            });
-        }, { threshold: 0.1 });
-        document.querySelectorAll('section').forEach(section => {
-            section.classList.add('transition-all', 'duration-1000', 'opacity-0', 'translate-y-10');
-            observer.observe(section);
-        });
-    });
-</script>
-</body></html>
+            <p>
+              2018
+              年春天，海口五源河边的一处沙坡上，人们发现了正在繁殖的栗喉蜂虎。它们在沙壁上挖出长长的洞，雏鸟就在洞里长大。第二年，这里有了专门的保护小区。
+            </p>
+            <p>
+              想象一下，鸟从树枝上飞出去，嘴里衔着一只虫。你留在远处，给它让出一条回家的路，也许就能看懂这段从枝头到沙坡的往返。
+            </p>
+            <a
+              class="cite"
+              href="https://www.mee.gov.cn/ywgz/zrstbh/swdyxbh/202212/t20221230_1009135.shtml"
+              target="_blank"
+              rel="noopener"
+              >五源河保护记录
+              <svg aria-hidden="true" class="icon">
+                <use href="/mock/icons.svg#ArrowUpRight"></use></svg
+            ></a>
+          </div>
+        </div>
+      </section>
+      <section class="wrap onward">
+        <h2>再看北然实拍的塘虾和藻丛。</h2>
+        <a href="/gifts" target="_top" class="cta">
+          翻看基地物产
+          <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#ArrowRight"></use></svg>
+        </a>
+      </section>
+    </main>
+  </body>
+</html>

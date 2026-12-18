@@ -1,50 +1,166 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>生态农法 | 北然生态基地</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;600;700&amp;family=Inter:wght@400;500&amp;display=swap" rel="stylesheet"/>
-<script src="https://cdn.tailwindcss.com"></script>
-<style>
-  body{font-family:'Inter',sans-serif;background:#fafaf6;color:#2b2a26}
-  h1,h2,h3,.serif{font-family:'Noto Serif',serif}
-</style>
-</head>
-<body>
-<main class="max-w-5xl mx-auto px-6 py-20">
-  <span class="text-xs tracking-[0.3em] uppercase text-green-800">Ecological Farming</span>
-  <h1 class="serif text-5xl md:text-6xl mt-4 mb-10 leading-tight">生态农法</h1>
-  <p class="text-lg leading-relaxed text-neutral-700 max-w-2xl mb-16">
-    我们摒弃化学干预，模拟森林生态系统。通过作物间作、禽畜共生与水源循环，我们的农场在产出有机丰收的同时，也在不断修复受损的土地。
-  </p>
-
-  <div class="grid md:grid-cols-3 gap-8">
-    <div class="border border-neutral-300 p-8 bg-white">
-      <h3 class="serif text-2xl mb-3">朴门永续设计</h3>
-      <p class="text-sm leading-relaxed text-neutral-700">以系统观察为起点，让水、风、阳光和生物自己找到位置，人只是设计与陪伴。</p>
-    </div>
-    <div class="border border-neutral-300 p-8 bg-white">
-      <h3 class="serif text-2xl mb-3">食物森林</h3>
-      <p class="text-sm leading-relaxed text-neutral-700">七层立体种植：乔木、灌木、藤本、草本、根茎、地被与菌类，模仿森林本身的多层结构。</p>
-    </div>
-    <div class="border border-neutral-300 p-8 bg-white">
-      <h3 class="serif text-2xl mb-3">稻鸭共作</h3>
-      <p class="text-sm leading-relaxed text-neutral-700">鸭子在稻田里除虫、除草、松土，替代农药与机械，让每一亩田都活起来。</p>
-    </div>
-    <div class="border border-neutral-300 p-8 bg-white">
-      <h3 class="serif text-2xl mb-3">水循环修复</h3>
-      <p class="text-sm leading-relaxed text-neutral-700">小型湿地、雨水花园与梯级塘坝，让一滴水在离开农场前流过尽可能多的生命。</p>
-    </div>
-    <div class="border border-neutral-300 p-8 bg-white">
-      <h3 class="serif text-2xl mb-3">堆肥与微生物</h3>
-      <p class="text-sm leading-relaxed text-neutral-700">本地落叶、稻壳、畜粪与山间菌种共同发酵，把厨余变成最有力的土壤医生。</p>
-    </div>
-    <div class="border border-neutral-300 p-8 bg-white">
-      <h3 class="serif text-2xl mb-3">种子保存</h3>
-      <p class="text-sm leading-relaxed text-neutral-700">建立社区种子库，收集与繁育本地老品种，守护食物的多样性与韧性。</p>
-    </div>
-  </div>
-</main>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>生态种养 | 北然生态基地</title>
+    <link rel="stylesheet" href="/mock/pond.css" />
+  </head>
+  <body>
+    <main>
+      <section class="wrap intro">
+        <p class="label">
+          生态种养
+          <span>POND LIFE</span>
+        </p>
+        <h1>沿着塘埂，读懂一口塘</h1>
+        <p class="lead">
+          在北然，草埂隔开相邻的池塘，也给人留出一条路。沿着它走一圈，可以从水面、岸边和网里，分别看见这口塘的不同面貌。
+        </p>
+      </section>
+      <section>
+        <figure class="photo panorama">
+          <a
+            class="enlarge"
+            data-photo
+            href="/pond/ponds-panorama.jpg"
+            target="_blank"
+            rel="noopener"
+            aria-label="放大照片，北然全景，草埂沿几片塘水向前延伸，右侧远处有一座高架桥"
+          >
+            <img
+              fetchpriority="high"
+              src="/pond/ponds-panorama.jpg"
+              alt="北然全景，草埂沿几片塘水向前延伸，右侧远处有一座高架桥"
+              width="1586"
+              height="360"
+            />
+            <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#ZoomIn"></use></svg>
+          </a>
+          <figcaption>北然全景　从左边的人影，沿着草埂找到右侧的桥。点开照片可以看全幅。</figcaption>
+        </figure>
+      </section>
+      <section class="wrap feature">
+        <figure class="photo">
+          <a
+            class="enlarge"
+            data-photo
+            href="/pond/pond-bank.jpg"
+            target="_blank"
+            rel="noopener"
+            aria-label="放大照片，塘埂上伸出的管子和两侧颜色不同的水面"
+          >
+            <img
+              loading="lazy"
+              src="/pond/pond-bank.jpg"
+              alt="塘埂上伸出的管子和两侧颜色不同的水面"
+              width="1024"
+              height="768"
+            />
+            <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#ZoomIn"></use></svg>
+          </a>
+        </figure>
+        <div class="copy">
+          <p class="label">
+            01　水面
+            <span>WATER</span>
+          </p>
+          <h2>
+            隔一条埂，
+            <br />
+            水色就变了
+          </h2>
+          <p>同一张照片里，近处的水发绿，远处的水偏蓝。顺着倒影往上看，近处是浓密的草木，远处是天空。</p>
+          <p>
+            巡塘时可以选一个固定位置，把天气、风向、水面颜色和岸边水痕一起记下来。单凭一张照片的颜色，还判断不了水质。
+          </p>
+        </div>
+      </section>
+      <section class="wrap feature flipped">
+        <figure class="photo">
+          <a
+            class="enlarge"
+            data-photo
+            href="/pond/checking-net.jpg"
+            target="_blank"
+            rel="noopener"
+            aria-label="放大照片，阿丰站在岸边的浅水里，把长网拢在身前"
+          >
+            <img
+              loading="lazy"
+              src="/pond/checking-net.jpg"
+              alt="阿丰站在岸边的浅水里，把长网拢在身前"
+              width="1024"
+              height="768"
+            />
+            <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#ZoomIn"></use></svg>
+          </a>
+        </figure>
+        <div class="copy">
+          <p class="label">
+            02　地笼
+            <span>NETS</span>
+          </p>
+          <h2>
+            一张网怎样
+            <br />
+            折进两手之间？
+          </h2>
+          <p>地笼里隔一段就有一圈框。展开的时候，网身被撑成长长的一列。再去看岸边这张，几圈框已经叠在一起。</p>
+          <p>把地笼展开和收起时的照片放在一起，看看两圈网框之间的距离。哪些部分沉在水里，哪些已经露了出来？</p>
+          <a href="/story#round" target="_top" class="more">
+            对照展开和收拢的照片
+            <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#ArrowRight"></use></svg>
+          </a>
+        </div>
+      </section>
+      <section class="wrap feature">
+        <figure class="photo">
+          <a
+            class="enlarge"
+            data-photo
+            href="/pond/afeng-algae.jpg"
+            target="_blank"
+            rel="noopener"
+            aria-label="放大照片，阿丰提起一簇湿润的褐色藻体"
+          >
+            <img
+              loading="lazy"
+              src="/pond/afeng-algae.jpg"
+              alt="阿丰提起一簇湿润的褐色藻体"
+              width="1024"
+              height="768"
+            />
+            <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#ZoomIn"></use></svg>
+          </a>
+        </figure>
+        <div class="copy">
+          <p class="label">
+            03　藻丛
+            <span>ALGAE</span>
+          </p>
+          <h2>
+            沿一根细枝，
+            <br />
+            找到下一处分岔
+          </h2>
+          <p>刚拎起来时，带水的枝条黏成一团。看阿丰掌心右侧，那几根散开的枝条，才容易看出粗细和分枝的方向。</p>
+          <p>
+            记录一丛藻，可以各留一张水中的全貌和离水后的细节。再把拍摄地点、颜色和附着的位置写在旁边，方便日后比对。
+          </p>
+          <a href="/species#algae" target="_top" class="more">
+            翻看藻类档案
+            <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#ArrowRight"></use></svg>
+          </a>
+        </div>
+      </section>
+      <section class="wrap onward">
+        <h2>再看一遍塘边的照片，你会先看哪里？</h2>
+        <a href="/courses" target="_top" class="cta">
+          打开观察课
+          <svg aria-hidden="true" class="icon"><use href="/mock/icons.svg#ArrowRight"></use></svg>
+        </a>
+      </section>
+    </main>
+  </body>
 </html>

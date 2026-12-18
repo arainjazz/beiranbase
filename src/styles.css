@@ -142,3 +142,191 @@
     color: var(--color-foreground);
   }
 }
+
+/* The public masthead and footer share the typography of the field journal. */
+.base-site {
+  --ink: #173e30;
+  --paper: #fbfaf4;
+  --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.base-nav {
+  position: relative;
+  z-index: 10;
+  box-shadow: 0 1px 0 #21493320;
+}
+.base-bar {
+  margin: auto;
+  max-width: 1760px;
+  padding: 0 clamp(28px, 4.6vw, 84px);
+  height: clamp(78px, 6.4vw, 96px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand,
+.base-links,
+.account-menu {
+  display: flex;
+  align-items: center;
+}
+.brand {
+  gap: 12px;
+  font: 700 clamp(21px, 1.72vw, 29px)/1.4 var(--serif);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+.brand img {
+  width: clamp(50px, 4.2vw, 66px);
+  height: auto;
+  flex: none;
+}
+.brand small {
+  display: block;
+  text-transform: uppercase;
+  font:
+    600 0.4em/1.6 Georgia,
+    serif;
+  letter-spacing: 0.1em;
+}
+.base-links {
+  gap: clamp(22px, 2.6vw, 53px);
+  font-size: clamp(15px, 1.16vw, 19px);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.base-links a {
+  position: relative;
+  padding: 10px 0;
+}
+.base-links a::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #dd8723;
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.base-links a:hover::after,
+.base-links a[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+.base-links small,
+.base-toggle {
+  display: none;
+}
+.account-menu {
+  font-size: 15px;
+}
+.account-menu button {
+  cursor: pointer;
+}
+.base-footer {
+  background: #103d30;
+  color: var(--paper);
+  padding: 42px max(6vw, calc(50vw - 710px));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.base-footer strong {
+  font: 600 24px var(--serif);
+  letter-spacing: 0.06em;
+}
+.base-footer p {
+  color: #d9e1d6;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.base-footer button {
+  border: 1px solid #ffffff73;
+  border-radius: 5px;
+  padding: 12px 20px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.base-footer button:hover {
+  background: #ffffff15;
+}
+@media (max-width: 1050px) {
+  .base-bar {
+    padding: 0 4.5vw;
+    height: 74px;
+  }
+  .base-toggle {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    margin-right: -8px;
+  }
+  .base-links {
+    display: none;
+  }
+  .base-links.is-open {
+    position: absolute;
+    display: block;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--paper);
+    padding: 4px 5vw 16px;
+    box-shadow: 0 15px 24px #09291919;
+    max-height: calc(100dvh - 74px);
+    overflow: auto;
+  }
+  .base-links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 0;
+    border-top: 1px solid #21493320;
+  }
+  .base-links small {
+    display: block;
+    font:
+      italic 14px Georgia,
+      serif;
+    opacity: 0.74;
+  }
+  .account-menu {
+    gap: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .base-bar {
+    height: 68px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 8px;
+  }
+  .brand img {
+    width: 43px;
+  }
+  .brand small {
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+  .account-menu {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .base-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 36px 6%;
+  }
+}

@@ -2,12 +2,18 @@ import type { ReactNode } from "react";
 import { SiteNav } from "./SiteNav";
 import { Footer } from "./Footer";
 
-export function SiteShell({ children }: { children: ReactNode }) {
+export function SiteShell({
+  children,
+  inquiry,
+}: {
+  children: ReactNode;
+  inquiry?: { draft: string };
+}) {
   return (
-    <div className="flex min-h-screen flex-col bg-neutral-100">
+    <div className="base-site">
       <SiteNav />
       <main className="flex-1">{children}</main>
-      <Footer />
+      <Footer inquiry={inquiry} />
     </div>
   );
 }

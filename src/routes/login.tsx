@@ -2,10 +2,15 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
+type LoginSearch = {
+  request?: "admin" | "subscriber";
+  mode?: "signup" | "login";
+};
+
 export const Route = createFileRoute("/login")({
-  validateSearch: (s: Record<string, unknown>) => ({
-    request: (s.request as "admin" | "subscriber" | undefined) ?? undefined,
-    mode: (s.mode as "signup" | "login" | undefined) ?? undefined,
+  validateSearch: (s: Record<string, unknown>): LoginSearch => ({
+    request: s.request === "admin" || s.request === "subscriber" ? s.request : undefined,
+    mode: s.mode === "signup" || s.mode === "login" ? s.mode : undefined,
   }),
   component: LoginPage,
 });
@@ -106,7 +111,9 @@ function LoginPage() {
                 申请身份
                 <select
                   value={requestedRole}
-                  onChange={(e) => setRequestedRole(e.target.value as "admin" | "subscriber" | "none")}
+                  onChange={(e) =>
+                    setRequestedRole(e.target.value as "admin" | "subscriber" | "none")
+                  }
                   className="mt-1 w-full border rounded px-3 py-2"
                 >
                   <option value="subscriber">订阅用户 (Subscriber)</option>
@@ -144,7 +151,8 @@ function LoginPage() {
         </button>
         {mode === "signup" && (
           <p className="mt-4 text-xs text-neutral-500 leading-relaxed">
-            注册后需 Owner / 管理员审批通过，方可使用对应权限（管理员可编辑内容、订阅用户可评论和报名课程）。
+            注册后需 Owner /
+            管理员审批通过，方可使用对应权限（管理员可编辑内容、订阅用户可评论和报名课程）。
           </p>
         )}
       </div>

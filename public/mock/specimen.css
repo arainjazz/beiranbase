@@ -1,0 +1,335 @@
+/* Also loaded by the enclosing page. Scope type and control styles to this dialog. */
+html:has(dialog.specimen-modal[open]) {
+  overflow: hidden;
+}
+dialog.specimen-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(970px, 94vw);
+  max-width: none;
+  height: fit-content;
+  max-height: 90dvh;
+  border: none;
+  border-radius: 14px;
+  overflow: auto;
+  color: #183c2d;
+  background: #fbfaf4;
+  box-shadow: 0 24px 90px #0005;
+  overscroll-behavior: contain;
+  font:
+    16px/1.7 "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+}
+.specimen-modal::backdrop {
+  background: #001812b8;
+  backdrop-filter: blur(5px);
+}
+.specimen-modal * {
+  box-sizing: border-box;
+}
+.specimen-modal :is(figure, p, h2, h3) {
+  margin: 0;
+}
+.specimen-modal :is(button, a) {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.specimen-modal button {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  touch-action: manipulation;
+}
+.specimen-modal :is(button, a):focus-visible {
+  outline: 3px solid #df8c32;
+  outline-offset: 2px;
+}
+.specimen-modal svg.icon {
+  display: inline-block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vertical-align: middle;
+}
+.specimen-modal .spec-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.07fr) minmax(0, 1fr);
+}
+.specimen-modal :is(.spec-close, .spec-prev, .spec-next) {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: white;
+  background: #09231fd9;
+  box-shadow: 0 2px 8px #0001;
+}
+.specimen-modal .spec-close {
+  right: 14px;
+  top: 14px;
+  background: #ebefe6;
+  color: #123d32;
+}
+.specimen-modal :is(.spec-close, .spec-prev, .spec-next):hover {
+  background: #1d594a;
+  color: white;
+}
+.specimen-modal .spec-prev,
+.specimen-modal .spec-next {
+  top: 50%;
+  transform: translateY(-50%);
+  border: 1px solid #ffffff60;
+}
+.specimen-modal .spec-prev {
+  left: 10px;
+}
+.specimen-modal .spec-next {
+  right: 10px;
+}
+.specimen-modal .spec-photo {
+  background: #102b26;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.specimen-modal .spec-full {
+  position: relative;
+  flex: 1;
+  min-height: 200px;
+  display: grid;
+  place-items: center;
+  background: #0a211d;
+}
+.specimen-modal .spec-full img {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  inset: 0;
+}
+.specimen-modal .spec-counter {
+  position: absolute;
+  bottom: 14px;
+  right: 16px;
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+  color: white;
+  padding: 3px 11px;
+  background: #021814bf;
+  border-radius: 16px;
+}
+.specimen-modal figcaption {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #f2f7ee;
+  padding: 16px 23px 18px;
+  text-align: left;
+}
+.specimen-modal figcaption i {
+  display: block;
+  color: #c3d6cb;
+  font:
+    italic 15px/1.4 Georgia,
+    serif;
+  margin-top: 3px;
+}
+.specimen-modal .spec-credit {
+  display: block;
+  color: #b4c8bf;
+  font-size: 12px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.specimen-modal a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.specimen-modal .spec-notes {
+  overflow: auto;
+  height: min(668px, 88dvh);
+  overscroll-behavior: contain;
+  padding: 36px clamp(22px, 3.1vw, 39px) 24px;
+  scrollbar-width: thin;
+}
+.specimen-modal .spec-group {
+  font-size: 13px;
+  letter-spacing: 0.07em;
+  margin-right: 35px;
+  color: #50735b;
+}
+.specimen-modal h2,
+.specimen-modal h3 {
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  color: #153e2c;
+  font-weight: 600;
+}
+.specimen-modal h2 {
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1.38;
+  margin: 10px 0 1px;
+}
+.specimen-modal h2 small {
+  display: inline-block;
+  font:
+    500 16px/1.6 "PingFang SC",
+    sans-serif;
+  color: #537061;
+  margin-left: 12px;
+}
+.specimen-modal .spec-notes > i {
+  font:
+    italic 18px/1.4 Georgia,
+    serif;
+  color: #54755e;
+}
+.specimen-modal .spec-place {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  margin: 13px 0 15px;
+  color: #526757;
+}
+.specimen-modal .spec-place .icon {
+  color: #af6819;
+}
+.specimen-modal .spec-note {
+  color: #364b3e;
+  line-height: 1.95;
+  text-align: justify;
+}
+.specimen-modal .spec-back,
+.specimen-modal .spec-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #32674e;
+}
+.specimen-modal .spec-back {
+  margin-bottom: 14px;
+}
+.specimen-modal .spec-source {
+  margin-top: 9px;
+}
+.specimen-modal h3 {
+  font-size: 20px;
+  line-height: 1.5;
+  margin: 24px 0 10px;
+}
+.specimen-modal h3 span {
+  display: inline-block;
+  font:
+    14px/1.6 Georgia,
+    serif;
+  vertical-align: middle;
+  text-align: center;
+  width: 24px;
+  background: #e5ebe1;
+  border-radius: 50%;
+}
+.specimen-modal .spec-neighbor {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 14px 0;
+  text-align: left;
+  border-top: 1px solid #d4dccf;
+}
+.specimen-modal .spec-neighbor:hover {
+  background: #eef1e9;
+}
+.specimen-modal .spec-neighbor img {
+  flex: none;
+  align-self: flex-start;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.specimen-modal .spec-neighbor > span {
+  flex: 1;
+}
+.specimen-modal .spec-neighbor small {
+  margin-left: 10px;
+  font-size: 12px;
+  color: #65775b;
+}
+.specimen-modal .spec-neighbor span span {
+  display: block;
+  font-size: 14px;
+  color: #536458;
+  margin-top: 4px;
+  line-height: 1.6;
+}
+@media (max-width: 720px) {
+  dialog.specimen-modal {
+    max-height: 92dvh;
+    width: min(94vw, 520px);
+  }
+  .specimen-modal .spec-body {
+    display: block;
+  }
+  .specimen-modal .spec-full {
+    height: 34dvh;
+    min-height: 198px;
+    max-height: 355px;
+  }
+  .specimen-modal figcaption {
+    font-size: 13px;
+    padding: 12px 18px 14px;
+  }
+  .specimen-modal .spec-credit {
+    margin-top: 4px;
+  }
+  .specimen-modal .spec-notes {
+    overflow: visible;
+    height: auto;
+    padding: 20px;
+  }
+  .specimen-modal .spec-close {
+    position: sticky;
+    float: right;
+    margin: 10px 10px -50px 0;
+    top: 10px;
+    right: 10px;
+  }
+  .specimen-modal .spec-note {
+    line-height: 1.83;
+  }
+  .specimen-modal h2 {
+    margin-top: 6px;
+  }
+  .specimen-modal .spec-place {
+    margin: 8px 0 13px;
+  }
+}
+@media (max-height: 510px) and (min-width: 721px) {
+  .specimen-modal .spec-full {
+    min-height: 120px;
+  }
+  .specimen-modal .spec-notes {
+    height: 90dvh;
+  }
+  .specimen-modal figcaption {
+    padding: 9px 16px;
+    font-size: 12px;
+  }
+}
