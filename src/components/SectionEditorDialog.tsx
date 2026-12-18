@@ -127,6 +127,8 @@ export function SectionEditorDialog({
       const wrapped = `<section class="lov-saved-section" style="max-width:980px;margin:48px auto;padding:32px 28px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;line-height:1.75;">${html}</section>`;
       await onSave(wrapped);
       onClose();
+    } catch {
+      window.alert("未能保存，请检查网络和编辑权限后重试。");
     } finally {
       setBusy(false);
     }
@@ -139,6 +141,8 @@ export function SectionEditorDialog({
     try {
       await onDelete();
       onClose();
+    } catch {
+      window.alert("删除失败，请检查网络和编辑权限后重试。");
     } finally {
       setBusy(false);
     }

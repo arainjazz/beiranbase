@@ -71,9 +71,15 @@ export function SiteNav() {
               {user ? (
                 <>
                   <p className="max-w-64 break-words p-2 text-xs">{user.email}</p>
-                  {isAdmin && (
+                  {isAdmin ? (
                     <DropdownMenuItem asChild>
                       <Link to="/admin">管理后台</Link>
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem asChild>
+                      <Link to="/login" search={{ request: "admin" }}>
+                        申请编辑权限
+                      </Link>
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem
@@ -99,7 +105,7 @@ export function SiteNav() {
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link to="/login" search={{ request: "admin", mode: "signup" }}>
-                      申请管理权限
+                      申请编辑权限
                     </Link>
                   </DropdownMenuItem>
                 </>

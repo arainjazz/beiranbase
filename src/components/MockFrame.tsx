@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { TemplateEditor } from "./TemplateEditor";
 import { SiteShell } from "./SiteShell";
 import { useSession } from "@/hooks/useSession";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,6 +45,21 @@ function pickBlocks(doc: Document): HTMLElement[] {
   }
   const children = Array.from(main.children) as HTMLElement[];
   return children.filter((el) => !["SCRIPT", "STYLE", "TEMPLATE"].includes(el.tagName));
+}
+
+async function saveSection(
+  page: MockPageKey,
+  idx: number,
+  title: string,
+  body: string,
+  saved?: SavedPost,
+) {
+  const table = supabase.from("posts");
+  const mutation = saved
+    ? table.update({ body, title, updated_at: new Date().toISOString() }).eq("id", saved.id)
+    : table.insert({ page, subtitle: POND_EDITION, sort_order: idx, title, body });
+  const { error } = await mutation.select("id").single();
+  if (error) throw error;
 }
 
 function getHeading(el: HTMLElement) {
@@ -185,7 +201,7 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
     let pendingImg: HTMLImageElement | null = null;
     const onContext = (e: MouseEvent) => {
       const img = (e.target as Element | null)?.closest?.("img");
-      if (!img) return;
+      if (!img?.closest(`[${EDITABLE_ATTR}]`)) return;
       e.preventDefault();
       pendingImg = img as HTMLImageElement;
       globalFile.click();
@@ -194,29 +210,23 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
       const file = globalFile.files?.[0];
       globalFile.value = "";
       if (!file || !pendingImg) return;
-      const dataUrl = await readImageAsDataUrl(file);
-      pendingImg.src = dataUrl;
-      const fullView = pendingImg.closest<HTMLAnchorElement>("a[data-photo]");
-      if (fullView) fullView.href = dataUrl;
-      pendingImg.removeAttribute("srcset");
-      const owner = pendingImg.closest(`[${EDITABLE_ATTR}]`) as HTMLElement | null;
-      pendingImg = null;
-      if (!owner) return;
-      const idx = Number(owner.getAttribute(EDITABLE_ATTR));
-      const heading = getHeading(owner) || `版块 ${idx + 1}`;
-      const html = cleanAdminChrome(owner);
-      const saved = savedByOrder.get(idx);
-      if (saved) {
-        await supabase
-          .from("posts")
-          .update({ body: html, title: heading, updated_at: new Date().toISOString() })
-          .eq("id", saved.id);
-      } else {
-        await supabase
-          .from("posts")
-          .insert({ page, subtitle: POND_EDITION, sort_order: idx, title: heading, body: html });
+      try {
+        const dataUrl = await readImageAsDataUrl(file);
+        pendingImg.src = dataUrl;
+        const fullView = pendingImg.closest<HTMLAnchorElement>("a[data-photo]");
+        if (fullView) fullView.href = dataUrl;
+        pendingImg.removeAttribute("srcset");
+        const owner = pendingImg.closest(`[${EDITABLE_ATTR}]`) as HTMLElement | null;
+        pendingImg = null;
+        if (!owner) return;
+        const idx = Number(owner.getAttribute(EDITABLE_ATTR));
+        const heading = getHeading(owner) || `版块 ${idx + 1}`;
+        const html = cleanAdminChrome(owner);
+        await saveSection(page, idx, heading, html, savedByOrder.get(idx));
+        await loadSaved();
+      } catch {
+        window.alert("图片未能保存，请检查图片大小、网络和编辑权限。");
       }
-      await loadSaved();
       setRevision((r) => r + 1);
     };
     doc.addEventListener("contextmenu", onContext);
@@ -285,7 +295,7 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
       });
       sec.appendChild(handle);
 
-      // Edit button (top-right) → opens BlockNote dialog
+      // Edit button (top-right)
       const btn = doc.createElement("button");
       btn.setAttribute(ADMIN_ATTR, "edit");
       btn.type = "button";
@@ -422,23 +432,13 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
     const wrap = document.createElement("div");
     wrap.innerHTML = html;
     const heading = wrap.querySelector("h1,h2,h3,h4")?.textContent?.trim() || `版块 ${idx + 1}`;
-    if (editing.mode === "edit") {
-      const saved = savedByOrder.get(idx);
-      if (saved) {
-        await supabase
-          .from("posts")
-          .update({ body: html, title: heading, updated_at: new Date().toISOString() })
-          .eq("id", saved.id);
-      } else {
-        await supabase
-          .from("posts")
-          .insert({ page, subtitle: POND_EDITION, sort_order: idx, title: heading, body: html });
-      }
-    } else {
-      await supabase
-        .from("posts")
-        .insert({ page, subtitle: POND_EDITION, sort_order: idx, title: heading, body: html });
-    }
+    await saveSection(
+      page,
+      idx,
+      heading,
+      html,
+      editing.mode === "edit" ? savedByOrder.get(idx) : undefined,
+    );
     await loadSaved();
     setRevision((r) => r + 1);
   };
@@ -446,7 +446,15 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
   const handleDelete = async () => {
     if (!editing || editing.mode !== "edit" || !page) return;
     const saved = savedByOrder.get(editing.idx);
-    if (saved) await supabase.from("posts").delete().eq("id", saved.id);
+    if (saved) {
+      const { error } = await supabase
+        .from("posts")
+        .delete()
+        .eq("id", saved.id)
+        .select("id")
+        .single();
+      if (error) throw error;
+    }
     await loadSaved();
     setRevision((r) => r + 1);
   };
@@ -463,16 +471,25 @@ export function MockFrame({ src, title, page, afterFrame }: Props) {
       />
       {afterFrame}
       {gallery && <PhotoViewer gallery={gallery} onClose={() => setGallery(null)} />}
-      {editing && (
-        <Suspense fallback={<div role="status">正在打开编辑器…</div>}>
-          <SectionEditorDialog
-            initialHtml={editing.mode === "edit" ? editing.html : ""}
-            title={editing.mode === "edit" ? editing.title : `新版块 ${editing.idx + 1}`}
-            onClose={() => setEditing(null)}
-            onSave={handleSave}
-            onDelete={editing.mode === "edit" ? handleDelete : undefined}
-          />
-        </Suspense>
+      {editing?.mode === "edit" && !editing.html.includes('class="lov-saved-section"') ? (
+        <TemplateEditor
+          html={editing.html}
+          title={editing.title}
+          onClose={() => setEditing(null)}
+          onSave={handleSave}
+        />
+      ) : (
+        editing && (
+          <Suspense fallback={<div role="status">正在打开编辑器…</div>}>
+            <SectionEditorDialog
+              initialHtml={editing.mode === "edit" ? editing.html : ""}
+              title={editing.mode === "edit" ? editing.title : `新版块 ${editing.idx + 1}`}
+              onClose={() => setEditing(null)}
+              onSave={handleSave}
+              onDelete={editing.mode === "edit" ? handleDelete : undefined}
+            />
+          </Suspense>
+        )
       )}
     </SiteShell>
   );
